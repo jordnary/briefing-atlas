@@ -1,9 +1,13 @@
 'use client';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { MarkdownContent } from './markdown-content';
 import { FloatIn } from './float-in';
+import {
+  BriefingTransition,
+  useBriefingNavigation,
+} from './briefing-navigation';
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -134,18 +138,31 @@ function Calendar({
   setMonth,
   selected,
   onDate,
+  pendingDate,
 }: {
   meta: BriefingMeta[];
   month: string;
   setMonth: (m: string) => void;
   selected: string;
   onDate: (date: string) => void;
+  pendingDate?: string;
 }) {
   const [today, setToday] = useState('');
+  const calendarRef = useRef<HTMLDivElement>(null);
   useEffect(() => setToday(shanghaiDate()), []);
   const available = new Map(
     meta.map((item) => [item.briefingDate, item.count]),
   );
+  const selectDate = (date: string) => {
+    onDate(date);
+    if (available.has(date)) {
+      const picker = calendarRef.current?.closest('details');
+      if (picker) {
+        picker.open = false;
+        picker.querySelector('summary')?.focus({ preventScroll: true });
+      }
+    }
+  };
   const go = (e: React.KeyboardEvent<HTMLButtonElement>, date: string) => {
     const offsets: Record<string, number> = {
       ArrowLeft: -1,
@@ -162,13 +179,13 @@ function Calendar({
       return;
     setMonth(target.slice(0, 7));
     requestAnimationFrame(() =>
-      document
-        .querySelector<HTMLButtonElement>(`[data-date="${target}"]`)
+      calendarRef.current
+        ?.querySelector<HTMLButtonElement>(`[data-date="${target}"]`)
         ?.focus(),
     );
   };
   return (
-    <div className="calendar">
+    <div className="calendar" ref={calendarRef}>
       <div className="calendar-title">
         <label className="month-input-label">
           <span className="sr-only">简报年月</span>
@@ -215,8 +232,9 @@ function Calendar({
             <button
               key={date}
               data-date={date}
+              data-pending={date === pendingDate || undefined}
               onKeyDown={(event) => go(event, date)}
-              onClick={() => onDate(date)}
+              onClick={() => selectDate(date)}
               aria-label={`${date}，${available.has(date) ? `${available.get(date)} 条简报内容` : '暂无简报'}${date === today ? '，今天' : ''}`}
               aria-pressed={selected === date}
               aria-current={date === today ? 'date' : undefined}
@@ -244,7 +262,7 @@ function Calendar({
           onChange={(e) => {
             if (isDate(e.target.value)) {
               setMonth(e.target.value.slice(0, 7));
-              onDate(e.target.value);
+              selectDate(e.target.value);
             }
           }}
         />
@@ -254,7 +272,7 @@ function Calendar({
         onClick={() => {
           if (!meta[0]) return;
           setMonth(meta[0].briefingDate.slice(0, 7));
-          onDate(meta[0].briefingDate);
+          selectDate(meta[0].briefingDate);
         }}
       >
         回到最新一期 <ArrowRight size={14} />
@@ -629,7 +647,10 @@ function Issue({
       </div>
       <div className="issue-heading">
         <h1>
-          {briefing.title.replace(/^(?:20\d{2}-\d{2}-\d{2}\s+)|(?:\s*·\s*20\d{2}.*$)/, '')}
+          {briefing.title.replace(
+            /^(?:20\d{2}-\d{2}-\d{2}\s+)|(?:\s*·\s*20\d{2}.*$)/,
+            '',
+          )}
           <span>
             {briefing.briefingDate.replaceAll('-', '.')}{' '}
             <small>{weekday}</small>
@@ -785,12 +806,14 @@ function Archive({
   setMonth,
   selected,
   onDate,
+  pendingDate,
 }: {
   meta: BriefingMeta[];
   month: string;
   setMonth: (month: string) => void;
   selected: string;
   onDate: (date: string) => void;
+  pendingDate?: string;
 }) {
   const [all, setAll] = useState(false);
   const list = all
@@ -829,6 +852,7 @@ function Archive({
           setMonth={setMonth}
           selected={selected}
           onDate={onDate}
+          pendingDate={pendingDate}
         />
       </details>
       <div className="archive-controls">
@@ -1260,7 +1284,8 @@ function SearchView({
   );
 }
 export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
-  const router = useRouter();
+  const briefingDate = briefing?.briefingDate;
+  const navigation = useBriefingNavigation(meta, briefingDate);
   const [month, setMonth] = useState(
       (briefing?.briefingDate || meta[0]?.briefingDate || '2026-09-01').slice(
         0,
@@ -1270,6 +1295,12 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
     [selected, setSelected] = useState(briefing?.briefingDate || ''),
     [emptyDate, setEmptyDate] = useState('');
   const { state } = useReading();
+  useEffect(() => {
+    if (!briefingDate) return;
+    setSelected(briefingDate);
+    setMonth(briefingDate.slice(0, 7));
+    setEmptyDate('');
+  }, [briefingDate]);
   useEffect(() => {
     if (view === 'archive') {
       const date = new URLSearchParams(location.search).get('date');
@@ -1282,9 +1313,11 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
   const onDate = (date: string) => {
     setSelected(date);
     if (meta.some((item) => item.briefingDate === date)) {
-      router.push(`/briefings/${date}/`);
+      setEmptyDate('');
+      navigation.navigate(date);
       return;
     }
+    navigation.cancel();
     setEmptyDate(date);
     if (view === 'archive')
       history.replaceState(
@@ -1297,6 +1330,7 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
     <>
       <div
         className={`workspace ${view === 'issue' || view === 'latest' ? '' : 'wide-content'}`}
+        {...navigation.interactionProps}
       >
         <aside className="left-rail">
           <p className="eyebrow">YOUR KNOWLEDGE, MAPPED</p>
@@ -1310,8 +1344,9 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
             meta={meta}
             month={month}
             setMonth={setMonth}
-            selected={selected}
+            selected={navigation.pending?.briefingDate || selected}
             onDate={onDate}
+            pendingDate={navigation.pending?.briefingDate}
           />
           {emptyDate && (
             <p className="calendar-empty" role="status">
@@ -1361,30 +1396,65 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
           </div>
         </aside>
         <main id="main-content">
-          {(view === 'latest' || view === 'issue') && briefing ? (
-            <Issue
-              briefing={briefing}
-              meta={meta}
-              isLatest={briefing.briefingDate === meta[0].briefingDate}
-            />
-          ) : view === 'latest' || view === 'issue' ? (
-            <NoResults title="第一期简报即将见面">
-              之后可以在这里阅读最新内容，或按日期回看。
-            </NoResults>
-          ) : view === 'archive' ? (
-            <Archive
-              meta={meta}
-              month={month}
-              setMonth={setMonth}
-              selected={selected}
-              onDate={onDate}
-            />
-          ) : (
-            <SearchView entities={entities} bookmarks={view === 'bookmarks'} />
+          {(view === 'latest' || view === 'issue') && (
+            <details className="mobile-calendar issue-date-picker">
+              <summary>
+                <span>
+                  <CalendarDays size={16} />
+                  切换简报日期
+                </span>
+                <time>{navigation.pending?.briefingDate || selected}</time>
+              </summary>
+              <Calendar
+                meta={meta}
+                month={month}
+                setMonth={setMonth}
+                selected={navigation.pending?.briefingDate || selected}
+                onDate={onDate}
+                pendingDate={navigation.pending?.briefingDate}
+              />
+              {emptyDate && (
+                <p className="calendar-empty" role="status">
+                  {emptyDate} 暂无简报
+                </p>
+              )}
+            </details>
           )}
+          <BriefingTransition
+            pending={navigation.pending}
+            visible={navigation.visible}
+            slow={navigation.slow}
+            contentKey={briefing?.briefingDate || view}
+          >
+            {(view === 'latest' || view === 'issue') && briefing ? (
+              <Issue
+                briefing={briefing}
+                meta={meta}
+                isLatest={briefing.briefingDate === meta[0].briefingDate}
+              />
+            ) : view === 'latest' || view === 'issue' ? (
+              <NoResults title="第一期简报即将见面">
+                之后可以在这里阅读最新内容，或按日期回看。
+              </NoResults>
+            ) : view === 'archive' ? (
+              <Archive
+                meta={meta}
+                month={month}
+                setMonth={setMonth}
+                selected={navigation.pending?.briefingDate || selected}
+                onDate={onDate}
+                pendingDate={navigation.pending?.briefingDate}
+              />
+            ) : (
+              <SearchView
+                entities={entities}
+                bookmarks={view === 'bookmarks'}
+              />
+            )}
+          </BriefingTransition>
         </main>
         {briefing && (
-          <aside className="right-rail">
+          <aside className="right-rail" inert={navigation.visible}>
             <p className="eyebrow">本期目录</p>
             {briefing.stories.map((story, index) => (
               <a href={`#${story.id}`} key={story.id}>

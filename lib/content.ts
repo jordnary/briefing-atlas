@@ -61,14 +61,21 @@ export type IndexStory = Story & {
   briefingOutro?: string;
   sample: boolean;
 };
-export type BriefingMeta = Omit<Briefing, 'stories'> & {
+// Route navigation only needs the archive catalogue, not every issue's prose.
+export type BriefingMeta = Pick<
+  Briefing,
+  'id' | 'briefingDate' | 'title' | 'summary'
+> & {
   count: number;
   tags: string[];
 };
 export const briefings = data as Briefing[];
 export const briefingMeta: BriefingMeta[] = briefings.map(
-  ({ stories, ...item }) => ({
-    ...item,
+  ({ id, briefingDate, title, summary, stories }) => ({
+    id,
+    briefingDate,
+    title,
+    summary,
     count: stories.length,
     tags: [...new Set(stories.flatMap((story) => story.tags))],
   }),
