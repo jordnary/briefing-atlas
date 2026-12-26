@@ -53,6 +53,7 @@ export type Briefing = {
   status: 'published';
   sample: boolean;
   stories: Story[];
+  illustrations: Record<string, string | undefined>;
 };
 export type IndexStory = Story & {
   briefingDate: string;

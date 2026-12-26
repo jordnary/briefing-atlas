@@ -2,6 +2,7 @@ import { mkdir, writeFile, rename, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadBriefings, validateCollection } from './content.mjs';
+import { assignIllustrations } from './edition-art.mjs';
 import { renderMarkdown } from './render-markdown.mjs';
 import { assertArchiveReady, withArchiveLock } from './archive-store.mjs';
 import { hash, serializeBriefing } from './archive-convert.mjs';
@@ -49,6 +50,7 @@ export async function buildContent() {
       });
     }
   }
+  assignIllustrations(published);
   await mkdir('generated', { recursive: true });
   await mkdir('public', { recursive: true });
   for (const { file, data } of [

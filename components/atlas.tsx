@@ -5,14 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { MarkdownContent } from './markdown-content';
 import { SiteHeader } from './site-header';
-import {
-  Artwork,
-  editionDate,
-  selectArtwork,
-  sectionName,
-  standfirst,
-  type Illustration,
-} from './editorial';
+import { Artwork, editionDate, sectionName, standfirst } from './editorial';
 import {
   BriefingTransition,
   useBriefingNavigation,
@@ -336,7 +329,7 @@ function StoryCard({
   story: Story;
   date: string;
   variant?: 'lead' | 'secondary' | 'result';
-  art?: Illustration;
+  art?: string;
   full?: boolean;
   searchResult?: SearchResult<IndexStory>;
 }) {
@@ -528,7 +521,8 @@ function StoryCard({
             href={path}
           >
             <Artwork
-              kind={art}
+              illustration={art}
+              fallbackToFirst={result}
               image={story.image}
               gallery={story.html}
               priority={lead}
@@ -657,7 +651,7 @@ function Issue({
   const position = meta.findIndex((item) => item.briefingDate === date);
   const previous = meta[position + 1],
     next = meta[position - 1];
-  const art = selectArtwork(stories);
+  const art = briefing.illustrations;
   const full = state.view === 'full';
   const read = stories.filter((item) => state.read.includes(item.id)).length;
   const [lead, ...rest] = stories;
@@ -668,18 +662,18 @@ function Issue({
           story={lead}
           date={date}
           variant="lead"
-          art={art[0]}
+          art={art[lead.id]}
           full={full}
         />
       )}
       <div className="secondary-grid">
-        {rest.map((story, index) => (
+        {rest.map((story) => (
           <StoryCard
             key={story.id}
             story={story}
             date={date}
             variant="secondary"
-            art={art[index + 1]}
+            art={art[story.id]}
             full={full}
           />
         ))}

@@ -138,7 +138,7 @@ test('reader has editorial typography on direct entry and stays navigable in dar
   await noOverflow(page);
 });
 
-test('slow gallery photos replace local artwork only after loading', async ({
+test('slow gallery photos reserve their space without fetching decoration', async ({
   page,
 }) => {
   const issue = issues.find(
@@ -146,6 +146,8 @@ test('slow gallery photos replace local artwork only after loading', async ({
       galleryCover(item.stories[0].html) && !item.stories[0].image?.available,
   );
   test.skip(!issue, 'No eligible gallery cover in the archive');
+  const cover = page.locator('.lead .original');
+  let before;
   let release;
   const gate = new Promise((resolve) => {
     release = resolve;
@@ -163,11 +165,70 @@ test('slow gallery photos replace local artwork only after loading', async ({
       waitUntil: 'domcontentloaded',
     });
     await expect(page.locator('.lead .save-button')).toBeEnabled();
-    await expect(page.locator('.lead .original')).toHaveCount(0);
+    await expect(cover).toHaveAttribute('data-loading', 'true');
+    await expect(cover.locator('img')).toHaveAttribute('loading', 'lazy');
+    await expect(cover.locator('img')).toHaveCSS('opacity', '0');
+    await expect(page.locator('.lead .illustration')).toHaveCount(0);
+    before = await cover.boundingBox();
     await expect(page.locator('.lead .story-summary')).toBeVisible();
   } finally {
     release();
   }
-  await expect(page.locator('.lead .original img')).toBeVisible();
+  await expect(cover).not.toHaveAttribute('data-loading', 'true');
+  await expect(cover.locator('img')).toHaveCSS('opacity', '1');
+  expect((await cover.boundingBox()).height).toBeCloseTo(before.height, 1);
+  await noOverflow(page);
+});
+
+test('decorative covers stay stable across page loads and never appear in the reader', async ({
+  page,
+}) => {
+  const issue = issues.find((item) => Object.keys(item.illustrations).length);
+  test.skip(!issue, 'No illustrated issue');
+  const [id, name] = Object.entries(issue.illustrations)[0];
+  const card = page.locator('[id="' + id + '"]');
+  const art = card.locator('.illustration');
+  const url = 'briefings/' + issue.briefingDate + '/';
+  await page.goto(issue === latest ? './' : url);
+  for (const visit of [() => page.reload(), () => page.goto(url)]) {
+    await card.scrollIntoViewIfNeeded();
+    await expect(art.locator('img')).toHaveAttribute('loading', 'lazy');
+    await expect(art.locator('img')).toHaveAttribute('alt', '');
+    await expect(art.locator('img')).toHaveAttribute(
+      'src',
+      new RegExp('/images/editorial/' + name + '[.]webp$'),
+    );
+    await expect(art.locator('img')).toHaveCSS('opacity', '1');
+    await visit();
+  }
+  await expect(art.locator('img')).toHaveAttribute(
+    'src',
+    new RegExp('/images/editorial/' + name + '[.]webp$'),
+  );
+  await page.goto('read/' + issue.briefingDate + '/' + id + '/');
+  await expect(page.locator('.reader-article h1')).toBeVisible();
+  await expect(
+    page.locator('.illustration, img[src*="/images/editorial/"]'),
+  ).toHaveCount(0);
+});
+
+test('a failed gallery cover collapses to text without trying decoration', async ({
+  page,
+}) => {
+  const issue = issues.find(
+    (item) =>
+      galleryCover(item.stories[0].html) && !item.stories[0].image?.available,
+  );
+  test.skip(!issue, 'No eligible gallery cover');
+  await page.route('https://**/*', (route) =>
+    route.request().resourceType() === 'image'
+      ? route.abort()
+      : route.continue(),
+  );
+  await page.goto('briefings/' + issue.briefingDate + '/');
+  await expect(page.locator('.lead .save-button')).toBeEnabled();
+  await expect(page.locator('.lead .story-art')).toHaveCount(0);
+  await expect(page.locator('.lead')).toHaveCSS('display', 'block');
+  await expect(page.locator('.lead .story-summary')).toBeVisible();
   await noOverflow(page);
 });

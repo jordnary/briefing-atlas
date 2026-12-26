@@ -43,8 +43,6 @@ export function standfirst(story: Story) {
   return story.summary.replace(/^发生了什么\s*/, '');
 }
 
-// These are decorative illustrations, never reported photographs. Match the
-// headline only, so a passing reference in a source cannot select the cover.
 const subjects = [
   {
     kind: 'policy',
@@ -56,23 +54,7 @@ const subjects = [
     match:
       /大会|峰会|开发者日|Dreamforce|企业软件|科技公司|融资|收购|IPO|营收/i,
   },
-  {
-    kind: 'systems',
-    match:
-      /系统|服务器|算力|芯片|数据中心|模型|机器学习|编程|编译器|运行时|\b(?:Ruby|Python|JavaScript|TypeScript|Rust|JIT|ZJIT|YJIT)\b|软件|智能体|代码|GPT|OpenAI|Anthropic|Claude|Gemini|Agent|NVIDIA|\bAI\b/i,
-  },
 ] as const;
-export type Illustration = (typeof subjects)[number]['kind'];
-export function selectArtwork(stories: Pick<Story, 'title' | 'image'>[]) {
-  const used = new Set<Illustration>();
-  return stories.map(({ title, image }) => {
-    if (image?.available) return;
-    const kind = subjects.find((subject) => subject.match.test(title))?.kind;
-    if (!kind || used.has(kind)) return;
-    used.add(kind);
-    return kind;
-  });
-}
 
 export function sectionName(story: Story) {
   const subject = subjects.find((item) => item.match.test(story.title))?.kind;
@@ -85,78 +67,71 @@ export function sectionName(story: Story) {
 export function Artwork({
   image,
   gallery,
-  kind,
-  priority = false,
+  illustration,
+  fallbackToFirst,
+  priority,
 }: {
   image?: Story['image'];
   gallery?: string;
-  kind?: Illustration;
+  illustration?: string;
+  fallbackToFirst?: boolean;
   priority?: boolean;
 }) {
   const photo = useMemo(
     () =>
       image?.available
-        ? { src: href('/' + image.path), alt: image.alt }
-        : galleryCover(gallery),
-    [image, gallery],
+        ? { src: href(image.path), alt: image.alt }
+        : galleryCover(gallery, { fallbackToFirst }),
+    [image, gallery, fallbackToFirst],
   );
-  return <CoverArt photo={photo} kind={kind} priority={priority} />;
+  const src =
+    photo?.src ??
+    (illustration && href(`/images/editorial/${illustration}.webp`));
+  return src ? (
+    <CoverArt
+      key={src}
+      src={src}
+      alt={photo?.alt ?? ''}
+      decorative={!photo}
+      priority={priority}
+    />
+  ) : null;
 }
 
 export function CoverArt({
-  photo,
-  kind,
+  src,
+  alt,
+  decorative = false,
   priority = false,
 }: {
-  photo?: { src: string; alt: string };
-  kind?: Illustration;
+  src: string;
+  alt: string;
+  decorative?: boolean;
   priority?: boolean;
 }) {
-  // Remote galleries can respond slowly. Keep the illustration or text
-  // layout in place until the browser actually has pixels to show.
-  const [loadedPhoto, setLoadedPhoto] = useState('');
-  const [illustrationFailed, setIllustrationFailed] = useState(false);
-  const ready = photo && loadedPhoto === photo.src;
-  const illustration = kind && !illustrationFailed && !ready;
-  if (!photo && !illustration) return null;
+  const [status, setStatus] = useState<'pending' | 'ready' | 'failed'>(
+    'pending',
+  );
+  if (status === 'failed') return null;
   return (
     <div
-      className={
-        ready
-          ? 'story-art original'
-          : illustration
-            ? 'story-art ' + kind
-            : 'cover-pending'
-      }
+      className={`story-art ${decorative ? 'illustration' : 'original'}`}
+      data-loading={status === 'pending' || undefined}
     >
-      {photo && (
-        <img
-          key={photo.src}
-          src={photo.src}
-          alt={photo.alt}
-          referrerPolicy="no-referrer"
-          loading="lazy"
-          fetchPriority={priority ? 'high' : 'auto'}
-          data-loading={!ready || undefined}
-          ref={(node) => {
-            if (node?.complete && node.naturalWidth) setLoadedPhoto(photo.src);
-          }}
-          onLoad={() => setLoadedPhoto(photo.src)}
-        />
-      )}
-      {illustration && (
-        <img
-          src={href('/images/editorial.webp')}
-          alt=""
-          loading={priority ? 'eager' : 'lazy'}
-          fetchPriority={priority ? 'high' : 'auto'}
-          ref={(node) => {
-            if (node?.complete && !node.naturalWidth)
-              setIllustrationFailed(true);
-          }}
-          onError={() => setIllustrationFailed(true)}
-        />
-      )}
+      <img
+        src={src}
+        alt={alt}
+        referrerPolicy="no-referrer"
+        loading="lazy"
+        decoding="async"
+        fetchPriority={priority ? 'high' : 'auto'}
+        ref={(node) => {
+          // Cached images can finish before hydration attaches event handlers.
+          if (node?.complete) setStatus(node.naturalWidth ? 'ready' : 'failed');
+        }}
+        onLoad={() => setStatus('ready')}
+        onError={() => setStatus('failed')}
+      />
     </div>
   );
 }

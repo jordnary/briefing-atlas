@@ -218,20 +218,8 @@ summary::-webkit-details-marker {
 .cover-link {
   display: block;
 }
-.cover-link:not(:has(.story-art)) {
-  position: absolute;
-  inset: 0 auto auto 0;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  pointer-events: none;
-}
-.cover-link img[data-loading] {
-  display: block;
-  opacity: 0;
-  position: absolute;
-  width: 1px;
-  height: 1px;
+.cover-link:empty {
+  display: none;
 }
 .lead .story-art {
   aspect-ratio: 1.92;
@@ -644,9 +632,6 @@ body:has(.loading-text) :is(.site-footer, .live2d-companion.is-collapsed) {
   .lead .story-art {
     aspect-ratio: 1.57;
   }
-  .lead .systems img {
-    width: 130%;
-  }
   .secondary-grid {
     column-gap: 32px;
   }
@@ -699,9 +684,6 @@ body:has(.loading-text) :is(.site-footer, .live2d-companion.is-collapsed) {
   }
   .lead .story-art {
     aspect-ratio: 1.86;
-  }
-  .lead .systems img {
-    width: 110%;
   }
   .lead .story-meta,
   .story-meta {
@@ -771,12 +753,6 @@ body:has(.loading-text) :is(.site-footer, .live2d-companion.is-collapsed) {
   .secondary .story-art,
   .result .story-art {
     aspect-ratio: 1.14;
-  }
-  .secondary .story-art:not(.original) img {
-    width: 410%;
-  }
-  .secondary .story-art.systems img {
-    width: 180%;
   }
   .secondary h2,
   .secondary:not(:has(.story-art)):not(.expanded) h2,

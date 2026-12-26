@@ -82,6 +82,11 @@ test('search and bookmarks use article photos without decorative fallbacks', asy
     row('photo', '同伴系统', '', { html: gallery('scene.jpg') }),
     row('broken', 'Cloud Agents', '', { html: gallery('broken.jpg') }),
     row('text', '手机发布会'),
+    row('chart', '模型报告', '', {
+      html: renderMarkdown(
+        ':::gallery\n![图表](https://example.org/scene.jpg)\n:::',
+      ),
+    }),
   ];
   await page.route('**/search-index.json', (route) =>
     route.fulfill({ json: stories }),
@@ -102,12 +107,13 @@ test('search and bookmarks use article photos without decorative fallbacks', asy
     await expect(photo).toHaveAttribute('src', 'https://example.org/scene.jpg');
     await expect(photo).toHaveAttribute('loading', 'lazy');
     await expect(photo).toHaveAttribute('referrerpolicy', 'no-referrer');
-    await expect(
-      page.locator('.result img[src$="editorial.webp"]'),
-    ).toHaveCount(0);
-    const broken = page.locator('#broken .cover-link img');
-    await broken.scrollIntoViewIfNeeded();
-    await expect(broken).toHaveJSProperty('complete', true);
+    await expect(page.locator('.result .illustration')).toHaveCount(0);
+    await expect(page.locator('#chart .original img')).toHaveAttribute(
+      'src',
+      'https://example.org/scene.jpg',
+    );
+    await page.locator('#broken').scrollIntoViewIfNeeded();
+    await expect(page.locator('#broken .story-art')).toHaveCount(0);
     for (const id of ['broken', 'text']) {
       await expect(page.locator(`#${id}`)).toHaveCSS('display', 'block');
       await expect(page.locator(`#${id} h3`)).toBeVisible();

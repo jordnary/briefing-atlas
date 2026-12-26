@@ -150,17 +150,11 @@
 .reader-action-button:hover {
   color: var(--primary);
 }
-.reader-article > .story-art {
-  aspect-ratio: 2.6;
-}
 .reader-content .prose h3 {
   font-weight: 800;
 }
 .reader-content {
   border-top: 1px solid var(--border);
-}
-.reader-article .story-art + .reader-content {
-  border: 0;
 }
 .reader-hero-image {
   margin: 31px 0 39px;
@@ -357,11 +351,8 @@
     0 0 0 1px var(--border),
     0 8px 24px #0002;
 }
-.reader-story-preview img[data-loading] {
-  opacity: 0;
-  position: absolute;
-  width: 1px;
-  height: 1px;
+.reader-story-preview:empty {
+  display: none;
 }
 @media (hover: hover) {
   .reader-story-nav a:is(:hover, :focus-visible) .reader-story-preview {
@@ -869,9 +860,6 @@
   }
   .reader-meta-row .reader-action-button {
     min-width: 34px;
-  }
-  .reader-article > .story-art {
-    aspect-ratio: 1.91;
   }
   .reader-completion-actions {
     gap: 8px;

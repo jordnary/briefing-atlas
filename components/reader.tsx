@@ -2,15 +2,7 @@
 import Link from 'next/link';
 
 import './reader.css';
-import {
-  Artwork,
-  CoverArt,
-  Masthead,
-  sectionName,
-  selectArtwork,
-  standfirst,
-  type Illustration,
-} from './editorial';
+import { CoverArt, Masthead, sectionName, standfirst } from './editorial';
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import {
@@ -646,11 +638,11 @@ function ReaderIndex({
   );
 }
 
-function StoryPreview({ src, kind }: { src?: string; kind?: Illustration }) {
-  if (!src && !kind) return null;
+function StoryPreview({ src }: { src?: string }) {
+  if (!src) return null;
   return (
     <div className="reader-story-preview" aria-hidden="true">
-      <CoverArt photo={src ? { src, alt: '' } : undefined} kind={kind} />
+      <CoverArt key={src} src={src} alt="" />
     </div>
   );
 }
@@ -667,7 +659,6 @@ export function Reader({ briefing, story, index }: ReaderProps) {
   const minutes = readingMinutes(story);
   const previous = briefing.stories[index - 1];
   const next = briefing.stories[index + 1];
-  const artwork = selectArtwork(briefing.stories);
 
   useEffect(() => {
     if (!ready || !body.current) return;
@@ -837,10 +828,6 @@ export function Reader({ briefing, story, index }: ReaderProps) {
               </span>
               <ReaderActions story={story} date={briefing.briefingDate} />
             </div>
-            {!story.image?.available &&
-              !story.html.includes('data-gallery=') && (
-                <Artwork kind={artwork[index]} priority />
-              )}
             {story.image?.available && (
               <div className="reader-hero-image">
                 <ImageGallery
@@ -898,10 +885,7 @@ export function Reader({ briefing, story, index }: ReaderProps) {
                   prefetch={false}
                   href={storyPath(briefing.briefingDate, previous.id)}
                 >
-                  <StoryPreview
-                    src={previous.cover}
-                    kind={artwork[index - 1]}
-                  />
+                  <StoryPreview src={previous.cover} />
                   <ArrowLeft size={16} />
                   <span>
                     <small>上一篇</small>
@@ -924,7 +908,7 @@ export function Reader({ briefing, story, index }: ReaderProps) {
                   prefetch={false}
                   href={storyPath(briefing.briefingDate, next.id)}
                 >
-                  <StoryPreview src={next.cover} kind={artwork[index + 1]} />
+                  <StoryPreview src={next.cover} />
                   <span>
                     <small>下一篇</small>
                     {next.title}
