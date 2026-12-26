@@ -609,9 +609,6 @@ body:has(.loading-text) :is(.site-footer, .live2d-companion.is-collapsed) {
 .result .story-art {
   aspect-ratio: 1.58;
 }
-.result .systems img {
-  width: 130%;
-}
 .result .expanded-story {
   max-width: none;
 }
@@ -775,10 +772,10 @@ body:has(.loading-text) :is(.site-footer, .live2d-companion.is-collapsed) {
   .result .story-art {
     aspect-ratio: 1.14;
   }
-  :is(.secondary, .result) .story-art:not(.original) img {
+  .secondary .story-art:not(.original) img {
     width: 410%;
   }
-  :is(.secondary, .result) .story-art.systems img {
+  .secondary .story-art.systems img {
     width: 180%;
   }
   .secondary h2,

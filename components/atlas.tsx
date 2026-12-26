@@ -519,7 +519,7 @@ function StoryCard({
       {!expanded &&
         (art ||
           story.image?.available ||
-          (!result && story.html.includes('data-gallery='))) && (
+          story.html.includes('data-gallery=')) && (
           <Link
             className="cover-link"
             aria-hidden="true"
@@ -530,7 +530,7 @@ function StoryCard({
             <Artwork
               kind={art}
               image={story.image}
-              gallery={result ? undefined : story.html}
+              gallery={story.html}
               priority={lead}
             />
           </Link>
@@ -929,7 +929,6 @@ function SearchView({
   const currentPage = Math.min(page, totalPages);
   const offset = (currentPage - 1) * RESULTS_PER_PAGE;
   const visibleResults = results.slice(offset, offset + RESULTS_PER_PAGE);
-  const art = selectArtwork(visibleResults.map(({ story }) => story));
   const searching = filters !== deferredFilters;
   const loaded = Boolean(index && ready && paramsReady);
   const goToPage = (next: number) => {
@@ -1177,12 +1176,11 @@ function SearchView({
         </NoResults>
       ) : (
         <>
-          {visibleResults.map((result, index) => (
+          {visibleResults.map((result) => (
             <StoryCard
               key={result.story.id}
               story={result.story}
               date={result.story.briefingDate}
-              art={art[index]}
               searchResult={result}
             />
           ))}

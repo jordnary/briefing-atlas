@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { renderMarkdown } from '../../scripts/render-markdown.mjs';
 
 const row = (id, title, body = '', extra = {}) => ({
   id,
@@ -68,6 +69,54 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
   });
+});
+
+test('search and bookmarks use article photos without decorative fallbacks', async ({
+  page,
+}) => {
+  const gallery = (file) =>
+    renderMarkdown(
+      `:::gallery\n![界面截图](https://example.org/ui.jpg)\n\n![现场照片](https://example.org/${file})\n:::`,
+    );
+  const stories = [
+    row('photo', '同伴系统', '', { html: gallery('scene.jpg') }),
+    row('broken', 'Cloud Agents', '', { html: gallery('broken.jpg') }),
+    row('text', '手机发布会'),
+  ];
+  await page.route('**/search-index.json', (route) =>
+    route.fulfill({ json: stories }),
+  );
+  await page.route('https://example.org/**', (route) =>
+    route.request().url().endsWith('/scene.jpg')
+      ? route.fulfill({
+          contentType: 'image/svg+xml',
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"/>',
+        })
+      : route.abort(),
+  );
+
+  for (const path of ['search/', 'bookmarks/']) {
+    await page.goto(path);
+    await expect(cards(page)).toHaveCount(stories.length);
+    const photo = page.locator('#photo .story-art.original img');
+    await expect(photo).toHaveAttribute('src', 'https://example.org/scene.jpg');
+    await expect(photo).toHaveAttribute('loading', 'lazy');
+    await expect(photo).toHaveAttribute('referrerpolicy', 'no-referrer');
+    await expect(
+      page.locator('.result img[src$="editorial.webp"]'),
+    ).toHaveCount(0);
+    const broken = page.locator('#broken .cover-link img');
+    await broken.scrollIntoViewIfNeeded();
+    await expect(broken).toHaveJSProperty('complete', true);
+    for (const id of ['broken', 'text']) {
+      await expect(page.locator(`#${id}`)).toHaveCSS('display', 'block');
+      await expect(page.locator(`#${id} h3`)).toBeVisible();
+    }
+    if (path === 'search/') {
+      for (const button of await cards(page).locator('.save-button').all())
+        await button.click();
+    }
+  }
 });
 
 test('new results enter in order once, with stationary dividers', async ({
