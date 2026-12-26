@@ -201,6 +201,7 @@ test('pagination resets with filters and reading/bookmark records keep working',
     .first()
     .getByRole('button', { name: '标记为已读', exact: true })
     .click();
+  await advanced(page);
   await page.getByRole('combobox', { name: '阅读状态' }).selectOption('unread');
   await expect(status(page)).toHaveText('44 条');
   await expect(cards(page)).toHaveCount(20);
@@ -255,6 +256,7 @@ test('filter chips, inclusive dates and any-keyword search compose correctly', a
   await fixture(page);
   await page.getByRole('button', { name: '开发工具', exact: true }).click();
   await expect(status(page)).toHaveText('1 条');
+  await advanced(page);
   await page
     .getByRole('combobox', { name: '公司或机构' })
     .selectOption('OpenAI');

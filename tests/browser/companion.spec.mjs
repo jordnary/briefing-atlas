@@ -70,7 +70,7 @@ test('client navigation keeps the same animated scene without reloading companio
       documents.push(request.url());
   });
   await page.goto('./');
-  await expandCompanion(page, isMobile);
+  await expandCompanion(page);
   await ready(page);
   if (isMobile) return;
   await page.evaluate(() => {
@@ -118,7 +118,10 @@ test('client navigation keeps the same animated scene without reloading companio
     new RegExp(`/briefings/${issue.briefingDate}/$`),
   );
   await preserved();
-  await page.getByRole('link', { name: '阅读全文' }).first().click({ force: true });
+  await page
+    .getByRole('link', { name: '阅读全文' })
+    .first()
+    .click({ force: true });
   await page.waitForURL(/\/read\/.+\/$/);
   await expect(page.locator('.reader-article > h1')).toHaveText(
     issue.stories[0].title,
@@ -143,10 +146,7 @@ test('client navigation keeps the same animated scene without reloading companio
     issue.stories[1].title,
   );
   await preserved();
-  await page
-    .locator('.reader-breadcrumb')
-    .getByRole('link', { name: '每日简报' })
-    .click();
+  await page.locator('.reader-brand').click();
   await page
     .getByRole('navigation', { name: '主导航' })
     .getByRole('link', { name: '探索主题' })
@@ -176,7 +176,6 @@ test('client navigation keeps the same animated scene without reloading companio
 
 test('navigation during model loading keeps the pending download and calendar and keyboard navigation preserve the scene', async ({
   page,
-  isMobile,
 }) => {
   test.setTimeout(70000);
   page.setDefaultTimeout(10000);
@@ -191,7 +190,7 @@ test('navigation during model loading keeps the pending download and calendar an
     await route.continue();
   });
   await page.goto('./');
-  await expandCompanion(page, isMobile);
+  await expandCompanion(page);
   await expect.poll(() => downloads, { timeout: 30000 }).toBe(1);
   await page.evaluate(() => {
     window.__loadingCanvas = document.querySelector(
@@ -215,9 +214,9 @@ test('navigation during model loading keeps the pending download and calendar an
     release();
   }
   await ready(page);
-  if (isMobile) await page.locator('.mobile-calendar > summary').click();
+  await page.locator('.issue-date-picker > summary').click();
   await page
-    .locator(isMobile ? '.mobile-calendar' : '.left-rail')
+    .locator('.issue-date-picker')
     .getByLabel('日期直达', { exact: true })
     .fill(issue.briefingDate);
   await expect(page).toHaveURL(
@@ -250,7 +249,7 @@ test('reading, bookmarking and marking read play their motions in order while no
     if (name) motions.push(name[1]);
   });
   await page.goto('./');
-  await expandCompanion(page, isMobile);
+  await expandCompanion(page);
   await ready(page);
   const stage = page.locator('.live2d-stage');
   const companion = page.getByRole('complementary', { name: '网站看板娘' });
@@ -330,7 +329,7 @@ test('idle time triggers a random main motion once and reduced motion suppresses
   await page.clock.install({ time: new Date('2026-09-09T00:00:00Z') });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
-  await expandCompanion(page, isMobile);
+  await expandCompanion(page);
   await ready(page);
   await page.clock.pauseAt(new Date('2026-09-09T00:02:00Z'));
   const stage = page.locator('.live2d-stage');
@@ -360,8 +359,7 @@ async function ready(page) {
   );
 }
 
-async function expandCompanion(page, isMobile) {
-  if (!isMobile) return;
+async function expandCompanion(page) {
   const launcher = page.getByRole('button', { name: '展开看板娘' });
   await expect(launcher).toBeVisible({ timeout: 15000 });
   await launcher.click();
@@ -467,7 +465,7 @@ test('head, chest and remaining body use anatomical touch zones at both viewport
 }) => {
   test.setTimeout(65000);
   await page.goto('./');
-  await expandCompanion(page, isMobile);
+  await expandCompanion(page);
   await ready(page);
   await page.clock.install();
   // Keep underlying page links out of this region-classification regression.
@@ -513,8 +511,12 @@ test('head, chest and remaining body use anatomical touch zones at both viewport
               isPrimary: true,
             };
             canvas.dispatchEvent(new PointerEvent('pointerdown', init));
-            canvas.dispatchEvent(new PointerEvent('pointerup', { ...init, buttons: 0 }));
-            canvas.dispatchEvent(new PointerEvent('click', { ...init, buttons: 0, detail: 1 }));
+            canvas.dispatchEvent(
+              new PointerEvent('pointerup', { ...init, buttons: 0 }),
+            );
+            canvas.dispatchEvent(
+              new PointerEvent('click', { ...init, buttons: 0, detail: 1 }),
+            );
           },
           { x: point.x, y: point.y, mobile: isMobile },
         );
@@ -546,7 +548,7 @@ test('anatomical clicks play each authored touch motion once and recover', async
     if (match) motions.push(match[1]);
   });
   await page.goto('./');
-  await expandCompanion(page, isMobile);
+  await expandCompanion(page);
   await ready(page);
   const stage = page.locator('.live2d-stage');
   await expect(stage).toHaveAttribute('data-phase', 'idle');
@@ -574,8 +576,12 @@ test('anatomical clicks play each authored touch motion once and recover', async
           isPrimary: true,
         };
         canvas.dispatchEvent(new PointerEvent('pointerdown', init));
-        canvas.dispatchEvent(new PointerEvent('pointerup', { ...init, buttons: 0 }));
-        canvas.dispatchEvent(new PointerEvent('click', { ...init, buttons: 0, detail: 1 }));
+        canvas.dispatchEvent(
+          new PointerEvent('pointerup', { ...init, buttons: 0 }),
+        );
+        canvas.dispatchEvent(
+          new PointerEvent('click', { ...init, buttons: 0, detail: 1 }),
+        );
       },
       { x: point.x, y: point.y, mobile: isMobile },
     );
@@ -595,12 +601,12 @@ test('real model fits, animates, follows the mouse, speaks, and stays transparen
 }) => {
   test.setTimeout(65000);
   await page.goto('./');
-  if (isMobile) {
+  {
     await expect(
       page.getByRole('button', { name: '展开看板娘' }),
     ).toBeVisible();
     await expect(page.locator('canvas')).toHaveCount(0);
-    await page.getByRole('button', { name: '展开看板娘' }).tap();
+    await expandCompanion(page);
   }
   await ready(page);
   await expect
@@ -648,8 +654,12 @@ test('real model fits, animates, follows the mouse, speaks, and stays transparen
         isPrimary: true,
       };
       canvas.dispatchEvent(new PointerEvent('pointerdown', init));
-      canvas.dispatchEvent(new PointerEvent('pointerup', { ...init, buttons: 0 }));
-      canvas.dispatchEvent(new PointerEvent('click', { ...init, buttons: 0, detail: 1 }));
+      canvas.dispatchEvent(
+        new PointerEvent('pointerup', { ...init, buttons: 0 }),
+      );
+      canvas.dispatchEvent(
+        new PointerEvent('click', { ...init, buttons: 0, detail: 1 }),
+      );
     },
     { x: bounds.point.x, y: bounds.point.y, mobile: isMobile },
   );
@@ -707,7 +717,7 @@ test('reader tools stay clear and settings, print, and narrow screens keep the c
   test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`read/${issue.briefingDate}/${issue.stories[0].id}/`);
-  await expandCompanion(page, isMobile);
+  await expandCompanion(page);
   await ready(page);
   const stage = page.locator('.live2d-stage');
   const dock = await page.locator('.reader-dock').boundingBox();

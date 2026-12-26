@@ -1,9 +1,17 @@
 'use client';
+import './edition.css';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { MarkdownContent } from './markdown-content';
-import { FloatIn } from './float-in';
+import { SiteHeader } from './site-header';
+import {
+  Artwork,
+  editionDate,
+  selectArtwork,
+  standfirst,
+  type Illustration,
+} from './editorial';
 import {
   BriefingTransition,
   useBriefingNavigation,
@@ -16,24 +24,21 @@ import {
   ArrowUpRight,
   BookOpen,
   Bookmark,
-  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
-  Compass,
   ExternalLink,
   Link as LinkIcon,
   Search,
-  Settings2,
+  ChevronDown,
   Upload,
   X,
 } from 'lucide-react';
 import type { Briefing, BriefingMeta, IndexStory, Story } from '@/lib/content';
-import { href, storyHref, storyPath, topics } from '@/lib/paths';
+import { href, storyHref, storyPath } from '@/lib/paths';
 import {
   isDate,
   monthDays,
-  readingText,
   shanghaiDate,
   shiftMonth,
   validateReadingState,
@@ -64,13 +69,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Empty,
   EmptyDescription,
@@ -280,46 +278,18 @@ function Calendar({
     </div>
   );
 }
-function ReadingSettings() {
-  const { state, update } = useReading();
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger className="icon-button" aria-label="阅读设置">
-        <Settings2 size={18} />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="settings-menu">
-        {[16, 18, 20].map((size) => (
-          <DropdownMenuItem
-            key={size}
-            onClick={() => update((s) => ({ ...s, fontSize: size }))}
-          >
-            {state.fontSize === size ? (
-              <Check size={15} />
-            ) : (
-              <span className="menu-spacer" />
-            )}
-            {size === 16 ? '标准字号' : size === 18 ? '舒适字号' : '大号字体'}
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuItem
-          onClick={() => update((s) => ({ ...s, theme: 'system' }))}
-        >
-          跟随系统主题
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 function StoryCard({
   story,
   date,
-  index,
+  variant = 'result',
+  art,
   full = false,
   searchResult,
 }: {
   story: Story;
   date: string;
-  index: number;
+  variant?: 'lead' | 'secondary' | 'result';
+  art?: Illustration;
   full?: boolean;
   searchResult?: SearchResult<IndexStory>;
 }) {
@@ -360,52 +330,62 @@ function StoryCard({
       notify('未能复制链接。可右键标题链接，选择复制链接地址。');
     }
   };
+  const lead = variant === 'lead';
+  const result = variant === 'result';
+  const Heading = lead ? 'h1' : result ? 'h3' : 'h2';
+  const path = storyPath(date, story.id);
+  const tag = story.tags[0];
+  const previewLabel = expanded ? '收起预览' : '展开预览';
   return (
-    <FloatIn
-      as="article"
-      className={`story-card ${read ? 'is-read' : ''}`}
-      delay={Math.min(index, 5) * 55}
+    <article
       id={story.id}
       data-story-date={date}
+      className={`story-card ${variant} ${expanded ? 'expanded' : ''} ${read ? 'is-read' : ''}`}
     >
-      <div className="story-number">{String(index + 1).padStart(2, '0')}</div>
       <div className="story-content">
         <div className="story-meta">
-          {story.tags[0] && (
-            <Link
-              prefetch={false}
-              href={`/search/?tag=${encodeURIComponent(story.tags[0])}`}
-            >
-              {story.tags[0]}
-            </Link>
+          {lead ? (
+            <>
+              <span>本期头条</span>
+              <time dateTime={date}>{editionDate(date)}</time>
+            </>
+          ) : (
+            tag && (
+              <Link
+                prefetch={false}
+                href={`/search/?tag=${encodeURIComponent(tag)}`}
+              >
+                {tag}
+              </Link>
+            )
           )}
-          <span>· {date}</span>
+          {result && <time dateTime={date}>{editionDate(date)}</time>}
           {read && (
             <span className="read-badge">
-              <Check size={12} />
+              <Check size={14} />
               已读
             </span>
           )}
-          {Boolean(searchResult?.matchedFields.length) && (
-            <span className="search-match-fields" title="命中字段">
-              命中{' '}
-              {searchResult?.matchedFields
-                .map((field) => SEARCH_FIELD_LABELS[field])
-                .join(' · ')}
-            </span>
-          )}
         </div>
-        <h3>
-          <Link prefetch={false} href={storyPath(date, story.id)}>
+        <Heading>
+          <Link prefetch={false} href={path}>
             <Highlight value={story.title} ranges={presentation?.title} />
           </Link>
-        </h3>
-        {!expanded && (
+        </Heading>
+        {!expanded &&
+          (lead || (!result && !art && !story.image?.available)) && (
+            <p className="story-summary">{standfirst(story)}</p>
+          )}
+        {!expanded && result && !presentation?.snippet && (
           <p className="story-summary">
-            {story.summaryKind === 'excerpt' && (
-              <span className="excerpt-label">内容摘录</span>
-            )}
-            <Highlight value={story.summary} ranges={presentation?.summary} />
+            <Highlight
+              value={
+                presentation?.summary?.length
+                  ? story.summary
+                  : standfirst(story)
+              }
+              ranges={presentation?.summary}
+            />
           </p>
         )}
         {presentation?.snippet && (
@@ -419,148 +399,158 @@ function StoryCard({
             />
           </p>
         )}
-        {expanded && (
-          <div className="expanded-story">
-            <MarkdownContent html={story.html} />
-            {story.image &&
-              (story.image.available && !imageFailed ? (
-                <figure>
-                  <img
-                    src={href(`/${story.image.path}`)}
-                    alt={story.image.alt}
-                    width={800}
-                    height={450}
-                    loading="lazy"
-                    onError={() => setImageFailed(true)}
-                  />
-                  <figcaption>
-                    {story.image.caption} · {story.image.source}
-                  </figcaption>
-                </figure>
-              ) : (
-                <div className="image-fallback">
-                  配图暂不可用 · {story.image.alt}
-                </div>
-              ))}
-            <div className="source-box">
-              {story.eventDate && <p>事件日期：{story.eventDate}</p>}
-              <ul>
-                {story.sources.length ? (
-                  story.sources.map((source) => (
-                    <li key={source.url}>
-                      <a
-                        href={source.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <ExternalLink size={13} />
-                        {source.title}
-                      </a>
-                    </li>
-                  ))
-                ) : (
-                  <li>来源尚未补全。</li>
-                )}
-              </ul>
-            </div>
-            <div className="tag-list">
-              {story.tags.map((tag) => (
-                <Link
-                  prefetch={false}
-                  href={`/search/?tag=${encodeURIComponent(tag)}`}
-                  key={tag}
-                >
-                  # {tag}
-                </Link>
-              ))}
-              {story.entities.map((entity) => (
-                <Link
-                  prefetch={false}
-                  href={`/search/?entity=${encodeURIComponent(entity)}`}
-                  key={entity}
-                >
-                  {entity}
-                </Link>
-              ))}
-            </div>
-            <Link
-              prefetch={false}
-              className="related-link"
-              href={`/search/?q=${encodeURIComponent(story.entities.at(-1) || story.tags[0] || story.title)}`}
-            >
-              沿这个主题继续阅读 <ArrowUpRight size={14} />
-            </Link>
-          </div>
-        )}
+
         <div className="story-actions">
-          <Link
-            prefetch={false}
-            className="text-button"
-            href={storyPath(date, story.id)}
-          >
-            <BookOpen size={15} />
-            阅读全文
-            <ArrowRight size={14} />
-          </Link>
+          {(lead || result) && (
+            <Link prefetch={false} className="reader-entry" href={path}>
+              阅读全文 <ArrowRight size={20} />
+            </Link>
+          )}
           <button
-            className="text-button"
+            className={`icon-button save-button ${marked ? 'is-active' : ''}`}
+            aria-label={marked ? '取消收藏' : '收藏新闻'}
+            data-tip={marked ? '取消收藏' : '收藏新闻'}
+            aria-pressed={marked}
+            disabled={!ready}
+            onClick={() => {
+              update((s) => ({
+                ...s,
+                bookmarks: marked
+                  ? s.bookmarks.filter((id) => id !== story.id)
+                  : [...s.bookmarks, story.id],
+              }));
+              if (!marked) requestCompanionReaction('mission_complete');
+              notify(marked ? '已取消收藏。' : '已加入我的收藏。');
+            }}
+          >
+            <Bookmark size={21} fill={marked ? 'currentColor' : 'none'} />
+          </button>
+
+          <button
+            className="icon-button"
+            aria-label="复制新闻链接"
+            data-tip="复制链接"
+            onClick={copy}
+          >
+            <LinkIcon size={21} />
+          </button>
+          <button
+            className={`icon-button ${read ? 'is-active' : ''}`}
+            disabled={!ready}
+            aria-label={read ? '标记为未读' : '标记为已读'}
+            data-tip={read ? '标记为未读' : '标记为已读'}
+            onClick={() => {
+              update((s) => ({
+                ...s,
+                read: read
+                  ? s.read.filter((id) => id !== story.id)
+                  : [...s.read, story.id],
+              }));
+              if (!read) requestCompanionReaction('complete');
+            }}
+          >
+            <Check size={19} />
+          </button>
+
+          <button
+            className="icon-button"
+            aria-label={previewLabel}
+            data-tip={previewLabel}
             aria-expanded={expanded}
             onClick={() => {
               setExpanded(!expanded);
               setPosition();
             }}
           >
-            {expanded ? '收起预览' : '展开预览'}
+            <ChevronDown size={19} />
           </button>
-          <div>
-            <button
-              className={`icon-button ${read ? 'is-active' : ''}`}
-              disabled={!ready}
-              aria-label={read ? '标记为未读' : '标记为已读'}
-              title={read ? '标记为未读' : '标记为已读'}
-              onClick={() => {
-                update((s) => ({
-                  ...s,
-                  read: read
-                    ? s.read.filter((id) => id !== story.id)
-                    : [...s.read, story.id],
-                }));
-                if (!read) requestCompanionReaction('complete');
-              }}
-            >
-              <Check size={16} />
-            </button>
-            <button
-              className="icon-button"
-              aria-label="复制新闻链接"
-              title="复制新闻链接"
-              onClick={copy}
-            >
-              <LinkIcon size={15} />
-            </button>
-          </div>
         </div>
       </div>
-      <button
-        className={`icon-button save-button ${marked ? 'is-active' : ''}`}
-        aria-label={marked ? '取消收藏' : '收藏新闻'}
-        title={marked ? '取消收藏' : '收藏新闻'}
-        aria-pressed={marked}
-        disabled={!ready}
-        onClick={() => {
-          update((s) => ({
-            ...s,
-            bookmarks: marked
-              ? s.bookmarks.filter((id) => id !== story.id)
-              : [...s.bookmarks, story.id],
-          }));
-          if (!marked) requestCompanionReaction('mission_complete');
-          notify(marked ? '已取消收藏。' : '已加入我的收藏。');
-        }}
-      >
-        <Bookmark size={18} fill={marked ? 'currentColor' : 'none'} />
-      </button>
-    </FloatIn>
+      {!expanded && (art || story.image?.available) && (
+        <Link
+          className="cover-link"
+          aria-hidden="true"
+          tabIndex={-1}
+          prefetch={false}
+          href={path}
+        >
+          <Artwork kind={art} image={story.image} priority={lead} />
+        </Link>
+      )}
+      {expanded && (
+        <div className="expanded-story">
+          <MarkdownContent html={story.html} />
+          {story.image &&
+            (story.image.available && !imageFailed ? (
+              <figure>
+                <img
+                  src={href(`/${story.image.path}`)}
+                  alt={story.image.alt}
+                  width={800}
+                  height={450}
+                  loading="lazy"
+                  onError={() => setImageFailed(true)}
+                />
+                <figcaption>
+                  {story.image.caption} · {story.image.source}
+                </figcaption>
+              </figure>
+            ) : (
+              <div className="image-fallback">
+                配图暂不可用 · {story.image.alt}
+              </div>
+            ))}
+          <div className="source-box">
+            {story.eventDate && <p>事件日期：{story.eventDate}</p>}
+            <ul>
+              {story.sources.length ? (
+                story.sources.map((source) => (
+                  <li key={source.url}>
+                    <a
+                      href={source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink size={13} />
+                      {source.title}
+                    </a>
+                  </li>
+                ))
+              ) : (
+                <li>来源尚未补全。</li>
+              )}
+            </ul>
+          </div>
+          <div className="tag-list">
+            {story.tags.map((tag) => (
+              <Link
+                prefetch={false}
+                href={`/search/?tag=${encodeURIComponent(tag)}`}
+                key={tag}
+              >
+                # {tag}
+              </Link>
+            ))}
+            {story.entities.map((entity) => (
+              <Link
+                prefetch={false}
+                href={`/search/?entity=${encodeURIComponent(entity)}`}
+                key={entity}
+              >
+                {entity}
+              </Link>
+            ))}
+          </div>
+          <Link
+            prefetch={false}
+            className="related-link"
+            href={`/search/?q=${encodeURIComponent(story.entities.at(-1) || story.tags[0] || story.title)}`}
+          >
+            沿这个主题继续阅读 <ArrowUpRight size={14} />
+          </Link>
+        </div>
+      )}
+    </article>
   );
 }
 function Highlight({
@@ -570,7 +560,20 @@ function Highlight({
   value: string;
   ranges?: HighlightRange[];
 }) {
-  if (!ranges.length) return <>{value}</>;
+  if (!ranges.length)
+    return (
+      <>
+        {value.split(/(\b[a-zA-Z]+-\d+\b)/g).map((part, i) =>
+          i % 2 ? (
+            <span key={i} style={{ whiteSpace: 'nowrap' }}>
+              {part}
+            </span>
+          ) : (
+            part
+          ),
+        )}
+      </>
+    );
   let offset = 0;
   const parts: React.ReactNode[] = [];
   for (const [start, end] of ranges) {
@@ -587,194 +590,71 @@ function Highlight({
 function Issue({
   briefing,
   meta,
-  isLatest,
 }: {
   briefing: Briefing;
   meta: BriefingMeta[];
-  isLatest: boolean;
 }) {
-  const { state, ready, update } = useReading();
-  const [today, setToday] = useState('');
-  useEffect(() => setToday(shanghaiDate()), []);
-  const position = meta.findIndex(
-    (item) => item.briefingDate === briefing.briefingDate,
-  );
+  const { state } = useReading();
+  const { stories, briefingDate: date } = briefing;
+  const position = meta.findIndex((item) => item.briefingDate === date);
   const previous = meta[position + 1],
     next = meta[position - 1];
-  useEffect(() => {
-    if (!ready || !('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries)
-          if (entry.isIntersecting) {
-            const el = entry.target as HTMLElement;
-            update((current) =>
-              current.lastRead?.date === briefing.briefingDate &&
-              current.lastRead.storyId === el.id
-                ? current
-                : {
-                    ...current,
-                    lastRead: {
-                      date: briefing.briefingDate,
-                      storyId: el.id,
-                    },
-                  },
-            );
-          }
-      },
-      { rootMargin: '-10% 0px -65% 0px', threshold: 0 },
-    );
-    document
-      .querySelectorAll('article[data-story-date]')
-      .forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [ready, briefing.briefingDate, update]);
-  const weekday = new Intl.DateTimeFormat('zh-CN', {
-    weekday: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(`${briefing.briefingDate}T00:00:00Z`));
+  const art = selectArtwork(stories);
+  const full = state.view === 'full';
+  const read = stories.filter((item) => state.read.includes(item.id)).length;
+  const [lead, ...rest] = stories;
   return (
     <>
-      <div className="edition-line">
-        <span>
-          <i />
-          {isLatest ? '最新一期' : '历史简报'}
-        </span>
-        <span>
-          AI & TECH BRIEFING <b>/</b> NO.{' '}
-          {String(meta.length - position).padStart(3, '0')}
-        </span>
-      </div>
-      <div className="issue-heading">
-        <h1>
-          {briefing.title.replace(
-            /^(?:20\d{2}-\d{2}-\d{2}\s+)|(?:\s*·\s*20\d{2}.*$)/,
-            '',
-          )}
-          <span>
-            {briefing.briefingDate.replaceAll('-', '.')}{' '}
-            <small>{weekday}</small>
-          </span>
-        </h1>
-        <ReadingSettings />
-      </div>
-      <p className="issue-subtitle">每天几条值得关注的科技线索。</p>
-      {isLatest && today && today !== briefing.briefingDate && (
-        <p className="update-note">今天的简报尚未更新，先读最近一期。</p>
-      )}
-      <section className="daily-summary">
-        <span className="eyebrow">本期导读</span>
-        {briefing.introHtml ? (
-          <MarkdownContent html={briefing.introHtml} className="issue-intro" />
-        ) : (
-          <p>{briefing.summary}</p>
-        )}
-        <div className="reading-estimate">
-          <span>{briefing.stories.length} 条精选</span>
-          <span>
-            约{' '}
-            {Math.max(
-              1,
-              Math.ceil(
-                briefing.stories.reduce(
-                  (n, s) => n + readingText(s.body).length,
-                  0,
-                ) / 350,
-              ),
-            )}{' '}
-            分钟
-          </span>
-        </div>
-      </section>
-      {briefing.stories[0] && (
-        <Link
-          prefetch={false}
-          className="reader-entry"
-          href={storyPath(
-            briefing.briefingDate,
-            briefing.stories.find(
-              (story) => story.id === state.lastRead?.storyId,
-            )?.id ||
-              briefing.stories.find((story) => !state.read.includes(story.id))
-                ?.id ||
-              briefing.stories[0].id,
-          )}
-        >
-          <span className="reader-entry-icon">
-            <BookOpen size={24} strokeWidth={1.5} />
-          </span>
-          <span>
-            <small>THE READING ROOM</small>
-            <strong>留一点时间，读得更深入。</strong>
-            <span>独立阅览 · 自在排版 · 记录进度</span>
-          </span>
-          <span className="reader-entry-cta">
-            进入阅览室 <ArrowRight size={17} />
-          </span>
-        </Link>
-      )}
-      <details className="mobile-toc">
-        <summary>本期目录 · {briefing.stories.length} 条</summary>
-        <nav aria-label="本期新闻目录">
-          {briefing.stories.map((story, index) => (
-            <a key={story.id} href={`#${story.id}`}>
-              {String(index + 1).padStart(2, '0')} · {story.title}
-            </a>
-          ))}
-          {briefing.outro && <a href="#issue-outro">结语</a>}
-        </nav>
-      </details>
-      <div className="reading-completion" aria-live="polite">
-        <span>
-          已读{' '}
-          {
-            briefing.stories.filter((story) => state.read.includes(story.id))
-              .length
-          }{' '}
-          / {briefing.stories.length}
-        </span>
-        <progress
-          aria-label="本期已读进度"
-          max={briefing.stories.length}
-          value={
-            briefing.stories.filter((story) => state.read.includes(story.id))
-              .length
-          }
-        />
-      </div>
-      <div className="section-heading">
-        <h2>
-          本期精选{' '}
-          <span>{String(briefing.stories.length).padStart(2, '0')}</span>
-        </h2>
-        <ToggleGroup
-          aria-label="阅读视图"
-          value={[state.view]}
-          onValueChange={(values) => {
-            if (values.length)
-              update((s) => ({ ...s, view: String(values[0]) }));
-          }}
-          className="view-toggle"
-        >
-          <ToggleGroupItem value="summary">摘录</ToggleGroupItem>
-          <ToggleGroupItem value="full">全文</ToggleGroupItem>
-        </ToggleGroup>
-      </div>
-      {briefing.stories.map((story, index) => (
+      {lead && (
         <StoryCard
-          key={story.id}
-          story={story}
-          date={briefing.briefingDate}
-          index={index}
-          full={state.view === 'full'}
+          story={lead}
+          date={date}
+          variant="lead"
+          art={art[0]}
+          full={full}
         />
-      ))}
-      {briefing.outroHtml && (
-        <section id="issue-outro" className="issue-outro">
-          <p className="eyebrow">结语</p>
-          <MarkdownContent html={briefing.outroHtml} />
-        </section>
       )}
+      <div className="secondary-grid">
+        {rest.map((story, index) => (
+          <StoryCard
+            key={story.id}
+            story={story}
+            date={date}
+            variant="secondary"
+            art={art[index + 1]}
+            full={full}
+          />
+        ))}
+      </div>
+      <div className="edition-extra">
+        <details>
+          <summary>
+            本期导读 <ChevronDown size={16} />
+          </summary>
+          {briefing.introHtml ? (
+            <MarkdownContent html={briefing.introHtml} />
+          ) : (
+            <p>{briefing.summary}</p>
+          )}
+        </details>
+        {briefing.outroHtml && (
+          <details
+            id="issue-outro"
+            ref={(element) => {
+              if (element && location.hash === '#issue-outro')
+                element.open = true;
+            }}
+          >
+            <summary>
+              结语 <ChevronDown size={16} />
+            </summary>
+            <MarkdownContent html={briefing.outroHtml} />
+          </details>
+        )}
+        <span aria-live="polite">
+          已读 {read} / {stories.length}
+        </span>
+      </div>
       <nav className="issue-pagination" aria-label="相邻简报">
         {previous ? (
           <Link prefetch={false} href={`/briefings/${previous.briefingDate}/`}>
@@ -805,15 +685,11 @@ function Archive({
   month,
   setMonth,
   selected,
-  onDate,
-  pendingDate,
 }: {
   meta: BriefingMeta[];
   month: string;
   setMonth: (month: string) => void;
   selected: string;
-  onDate: (date: string) => void;
-  pendingDate?: string;
 }) {
   const [all, setAll] = useState(false);
   const list = all
@@ -823,57 +699,28 @@ function Archive({
   const year = month.slice(0, 4);
   return (
     <>
-      <p className="eyebrow">PAST EDITIONS</p>
       <div className="page-heading">
         <h1>往期简报</h1>
-        <CalendarDays size={25} />
-      </div>
-      <p className="page-description">
-        每一期都是一个坐标，连接曾经关注的技术与想法。
-      </p>
-      <div className="archive-stats">
-        <span>
-          <b>{meta.length}</b> 期简报
-        </span>
-        <span>
-          <b>{meta.reduce((n, item) => n + item.count, 0)}</b> 条内容
-        </span>
-        <span>
-          <b>{years.length}</b> 个年份
-        </span>
-      </div>
-      <details className="mobile-calendar">
-        <summary>
-          按日期查找 <CalendarDays size={16} />
-        </summary>
-        <Calendar
-          meta={meta}
-          month={month}
-          setMonth={setMonth}
-          selected={selected}
-          onDate={onDate}
-          pendingDate={pendingDate}
-        />
-      </details>
-      <div className="archive-controls">
-        <Choice
-          label="选择年份"
-          value={year}
-          onChange={(y) => {
-            setMonth(`${y}-${month.slice(5, 7)}`);
-            setAll(false);
-          }}
-          items={[...new Set([...years, year])]
-            .sort()
-            .reverse()
-            .map((y) => ({ value: y, label: `${y} 年` }))}
-        />
-        <button
-          className={`pill ${all ? 'active' : ''}`}
-          onClick={() => setAll(!all)}
-        >
-          {all ? '返回所选月份' : '全部简报'}
-        </button>
+        <div className="archive-controls">
+          <Choice
+            label="选择年份"
+            value={year}
+            onChange={(y) => {
+              setMonth(`${y}-${month.slice(5, 7)}`);
+              setAll(false);
+            }}
+            items={[...new Set([...years, year])]
+              .sort()
+              .reverse()
+              .map((y) => ({ value: y, label: `${y} 年` }))}
+          />
+          <button
+            className={`pill ${all ? 'active' : ''}`}
+            onClick={() => setAll(!all)}
+          >
+            {all ? '返回所选月份' : '全部简报'}
+          </button>
+        </div>
       </div>
       <div className="month-overview">
         {Array.from({ length: 12 }, (_, i) => {
@@ -884,6 +731,8 @@ function Archive({
           return (
             <button
               key={m}
+              title={`${count} 期`}
+              data-empty={!count || undefined}
               className={!all && m === month ? 'active' : ''}
               onClick={() => {
                 setMonth(m);
@@ -891,7 +740,7 @@ function Archive({
               }}
               aria-pressed={!all && m === month}
             >
-              {i + 1} 月<small>{count} 期</small>
+              {i + 1} 月
             </button>
           );
         })}
@@ -928,8 +777,7 @@ function Archive({
                 </time>
                 <div>
                   <p className="story-meta">{item.count} 条精选</p>
-                  <h3>{item.title}</h3>
-                  <p>{item.summary}</p>
+                  <h3>{item.leadTitle}</h3>
                 </div>
                 <ArrowUpRight size={18} />
               </Link>
@@ -1010,6 +858,7 @@ function SearchView({
             : !read.has(story.id))),
     );
   }, [search, bookmarks, state.bookmarks, state.read, deferredFilters.read]);
+  const art = selectArtwork(results.slice(0, limit).map(({ story }) => story));
   const searching = filters !== deferredFilters;
   const loaded = Boolean(index && ready && paramsReady);
   const updateFilters = (patch: Partial<SearchState>) => {
@@ -1115,36 +964,27 @@ function SearchView({
   return (
     <>
       {paramsReady && <SearchNavigationSync sync={syncLocation} />}
-      <p className="eyebrow">
-        {bookmarks ? 'YOUR READING COLLECTION' : 'FOLLOW YOUR CURIOSITY'}
-      </p>
       <div className="page-heading">
         <h1>{bookmarks ? '我的收藏' : '探索主题'}</h1>
-        {bookmarks ? <Bookmark size={25} /> : <Search size={25} />}
-      </div>
-      <p className="page-description">
-        {bookmarks
-          ? '把值得再次阅读的内容，留在这里。'
-          : '从一个关键词出发，找到散落在时间里的线索。'}
-      </p>
-      {bookmarks && (
-        <>
+        {bookmarks && (
           <div className="backup-toolbar">
             <button
-              className="outline-button"
+              className="icon-button"
+              data-tip="导出备份"
+              aria-label="导出备份"
               disabled={!ready}
               onClick={exportBackup}
             >
-              <ArrowDownToLine size={16} />
-              导出备份
+              <ArrowDownToLine size={21} />
             </button>
             <button
-              className="outline-button"
+              className="icon-button"
+              data-tip="导入备份"
+              aria-label="导入备份"
               disabled={!ready}
               onClick={() => fileRef.current?.click()}
             >
-              <Upload size={16} />
-              导入备份
+              <Upload size={20} />
             </button>
             <input
               ref={fileRef}
@@ -1156,11 +996,8 @@ function SearchView({
               onChange={(e) => void importBackup(e.target.files?.[0])}
             />
           </div>
-          <p className="storage-note">
-            收藏与阅读记录保存在此浏览器。更换设备或清理浏览器前，请先导出备份。
-          </p>
-        </>
-      )}
+        )}
+      </div>
       <SearchControls
         value={filters}
         onChange={updateFilters}
@@ -1207,12 +1044,13 @@ function SearchView({
             </select>
           </label>
           <button
-            className="text-button"
+            className="icon-button"
+            aria-label="复制搜索链接"
+            data-tip="复制搜索链接"
             onClick={() => void share()}
             disabled={!paramsReady}
           >
-            <LinkIcon size={14} />
-            复制搜索链接
+            <LinkIcon size={18} />
           </button>
           {Boolean(writeSearchState(filters)) && (
             <button className="text-button" onClick={clear}>
@@ -1247,7 +1085,7 @@ function SearchView({
               <Link prefetch={false} href="/" className="text-button">
                 去阅读最新简报
               </Link>
-              ，点击新闻右上角的书签即可收藏。
+              <ArrowRight size={16} />
             </>
           ) : (
             <>
@@ -1266,7 +1104,7 @@ function SearchView({
               key={result.story.id}
               story={result.story}
               date={result.story.briefingDate}
-              index={index}
+              art={art[index]}
               searchResult={result}
             />
           ))}
@@ -1287,7 +1125,7 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
   const briefingDate = briefing?.briefingDate;
   const navigation = useBriefingNavigation(meta, briefingDate);
   const [month, setMonth] = useState(
-      (briefing?.briefingDate || meta[0]?.briefingDate || '2026-09-01').slice(
+      (briefing?.briefingDate || meta[0]?.briefingDate || shanghaiDate()).slice(
         0,
         7,
       ),
@@ -1332,14 +1170,14 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
         className={`workspace ${view === 'issue' || view === 'latest' ? '' : 'wide-content'}`}
         {...navigation.interactionProps}
       >
-        <aside className="left-rail">
-          <p className="eyebrow">YOUR KNOWLEDGE, MAPPED</p>
-          <h2>
-            把值得关注的，
-            <br />
-            留在时间里。
-          </h2>
-          <p className="muted rail-intro">从今天的新闻，读懂明天的变化。</p>
+        <SiteHeader
+          date={
+            navigation.pending?.briefingDate ||
+            briefingDate ||
+            meta[0]?.briefingDate ||
+            ''
+          }
+        >
           <Calendar
             meta={meta}
             month={month}
@@ -1353,73 +1191,8 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
               {emptyDate} 暂无简报
             </p>
           )}
-          <Link prefetch={false} className="rail-link" href="/archive/">
-            查看全部简报 <ArrowUpRight size={16} />
-          </Link>
-          <div className="rail-section">
-            <p className="eyebrow">关注的方向</p>
-            {topics.map((topic, i) => (
-              <Link
-                prefetch={false}
-                href={`/search/?tag=${encodeURIComponent(topic)}`}
-                key={topic}
-              >
-                <span className={`topic-dot dot-${i}`} />
-                {topic}
-                <span className="topic-count">
-                  {meta.filter((item) => item.tags.includes(topic)).length}
-                </span>
-              </Link>
-            ))}
-          </div>
-          {state.lastRead &&
-            meta.some((item) => item.briefingDate === state.lastRead?.date) && (
-              <Link
-                prefetch={false}
-                className="continue-reading"
-                href={storyPath(state.lastRead.date, state.lastRead.storyId)}
-              >
-                <BookOpen size={17} />
-                <span>
-                  继续上次阅读<small>{state.lastRead.date}</small>
-                </span>
-                <ArrowRight size={14} />
-              </Link>
-            )}
-          <div className="rail-footer">
-            <Compass size={18} />
-            <p>
-              少一些信息噪音，
-              <br />
-              多一些理解世界的线索。
-            </p>
-          </div>
-        </aside>
+        </SiteHeader>
         <main id="main-content">
-          {(view === 'latest' || view === 'issue') && (
-            <details className="mobile-calendar issue-date-picker">
-              <summary>
-                <span>
-                  <CalendarDays size={16} />
-                  切换简报日期
-                </span>
-                <time>{navigation.pending?.briefingDate || selected}</time>
-              </summary>
-              <Calendar
-                meta={meta}
-                month={month}
-                setMonth={setMonth}
-                selected={navigation.pending?.briefingDate || selected}
-                onDate={onDate}
-                pendingDate={navigation.pending?.briefingDate}
-              />
-              {emptyDate && (
-                <p className="calendar-empty" role="status">
-                  {emptyDate} 暂无简报
-                </p>
-              )}
-            </details>
-          )}
           <BriefingTransition
             pending={navigation.pending}
             visible={navigation.visible}
@@ -1427,11 +1200,7 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
             contentKey={briefing?.briefingDate || view}
           >
             {(view === 'latest' || view === 'issue') && briefing ? (
-              <Issue
-                briefing={briefing}
-                meta={meta}
-                isLatest={briefing.briefingDate === meta[0].briefingDate}
-              />
+              <Issue briefing={briefing} meta={meta} />
             ) : view === 'latest' || view === 'issue' ? (
               <NoResults title="第一期简报即将见面">
                 之后可以在这里阅读最新内容，或按日期回看。
@@ -1442,8 +1211,6 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
                 month={month}
                 setMonth={setMonth}
                 selected={navigation.pending?.briefingDate || selected}
-                onDate={onDate}
-                pendingDate={navigation.pending?.briefingDate}
               />
             ) : (
               <SearchView
@@ -1453,63 +1220,26 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
             )}
           </BriefingTransition>
         </main>
-        {briefing && (
-          <aside className="right-rail" inert={navigation.visible}>
-            <p className="eyebrow">本期目录</p>
-            {briefing.stories.map((story, index) => (
-              <a href={`#${story.id}`} key={story.id}>
-                <span>{String(index + 1).padStart(2, '0')}</span>
-                {story.title}
-              </a>
-            ))}
-            {briefing.outro && (
-              <a href="#issue-outro">
-                <span>尾</span>结语
-              </a>
-            )}
-            <div className="archive-note">
-              <CalendarDays size={22} />
-              <h3>让信息成为积累</h3>
-              <p>
-                按时间回看，沿主题深入。
-                <br />
-                下一次需要时，再找到它。
-              </p>
-              <Link prefetch={false} href="/archive/">
-                探索历史简报 <ArrowUpRight size={15} />
+
+        <footer className="site-footer">
+          <Link prefetch={false} href="/">
+            Briefing Atlas
+          </Link>
+          {state.lastRead &&
+            meta.some((item) => item.briefingDate === state.lastRead?.date) && (
+              <Link
+                prefetch={false}
+                href={storyPath(state.lastRead.date, state.lastRead.storyId)}
+              >
+                <BookOpen size={16} />
+                继续上次阅读
               </Link>
-            </div>
-            <div className="recent-issues">
-              <p className="eyebrow">最近几期</p>
-              {meta
-                .filter((item) => item.briefingDate !== briefing.briefingDate)
-                .slice(0, 3)
-                .map((item) => (
-                  <Link
-                    prefetch={false}
-                    href={`/briefings/${item.briefingDate}/`}
-                    key={item.id}
-                  >
-                    <time>{item.briefingDate}</time>
-                    <span>{item.title}</span>
-                  </Link>
-                ))}
-            </div>
-            <a className="back-top" href="#main-content">
-              <ArrowUp size={15} />
-              返回顶部
-            </a>
-          </aside>
-        )}
+            )}
+          <a href="#main-content" aria-label="返回顶部" data-tip="返回顶部">
+            <ArrowUp size={18} />
+          </a>
+        </footer>
       </div>
-      <footer className="site-footer">
-        <span>
-          Briefing Atlas <b>·</b> 科技简报图志
-        </span>
-        <span>
-          北京时间 <b>·</b> 保持好奇，持续连接。
-        </span>
-      </footer>
     </>
   );
 }

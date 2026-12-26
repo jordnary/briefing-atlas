@@ -7,10 +7,7 @@
   z-index: 40;
   pointer-events: auto;
 }
-.live2d-companion.is-collapsed {
-  right: calc(22px + env(safe-area-inset-right, 0px));
-  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
-}
+
 body:has(.reader-dock) .live2d-companion {
   bottom: calc(92px + env(safe-area-inset-bottom, 0px));
 }
@@ -55,7 +52,18 @@ body:has(.image-viewer[open], .reader-settings-panel, [aria-modal='true'])
 .live2d-companion :is(button, .live2d-tool):hover {
   background: var(--accent);
 }
-.live2d-launcher {
+
+body:has(.workspace) .live2d-companion.is-collapsed {
+  position: absolute;
+  right: max(6.5%, calc(50% - 630px));
+  bottom: 34px;
+}
+.live2d-companion .live2d-launcher {
+  box-shadow: none;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+
   width: 44px;
   height: 44px;
 }
@@ -164,10 +172,7 @@ body:has(.image-viewer[open], .reader-settings-panel, [aria-modal='true'])
     --companion-width: 184px;
     --companion-height: min(260px, 38svh);
   }
-  .live2d-companion.is-collapsed {
-    right: calc(16px + env(safe-area-inset-right, 0px));
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  }
+
   .live2d-companion :is(.live2d-collapse, .live2d-tool) {
     width: 44px;
     height: 44px;

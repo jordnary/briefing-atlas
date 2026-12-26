@@ -98,12 +98,12 @@ export function SearchControls({
           搜索
         </button>
       </form>
-      <p className="search-help" id="search-hint">
+      <p className="sr-only" id="search-hint">
         空格组合关键词，引号查找连续短语；支持中文、英文及全角字符。
       </p>
       <div className="topic-filters" role="group" aria-label="主题筛选">
         {['', ...new Set([...topics, ...(value.tag ? [value.tag] : [])])].map(
-          (topic, i) => (
+          (topic) => (
             <button
               key={topic}
               className={`pill ${value.tag === topic ? 'active' : ''}`}
@@ -112,81 +112,78 @@ export function SearchControls({
                 onChange({ tag: value.tag === topic ? '' : topic })
               }
             >
-              {topic && (
-                <span className={`topic-dot dot-${(i - 1) % topics.length}`} />
-              )}
               {topic || '全部主题'}
             </button>
           ),
         )}
       </div>
-      <div className="search-filters">
-        <label>
-          <span className="sr-only">公司或机构</span>
-          <select
-            aria-label="公司或机构"
-            value={value.entity}
-            onChange={(e) => onChange({ entity: e.target.value })}
-          >
-            <option value="">全部公司 / 机构</option>
-            {[
-              ...new Set([
-                ...entities,
-                ...(value.entity ? [value.entity] : []),
-              ]),
-            ].map((entity) => (
-              <option key={entity} value={entity}>
-                {entity}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          从
-          <input
-            aria-label="开始日期"
-            type="date"
-            min="1900-01-01"
-            max="9999-12-31"
-            value={value.from}
-            onChange={(e) => onChange({ from: e.target.value })}
-          />
-        </label>
-        <label>
-          至
-          <input
-            aria-label="结束日期"
-            type="date"
-            min="1900-01-01"
-            max="9999-12-31"
-            value={value.to}
-            onChange={(e) => onChange({ to: e.target.value })}
-          />
-        </label>
-        <label>
-          <span className="sr-only">阅读状态</span>
-          <select
-            aria-label="阅读状态"
-            value={value.read}
-            onChange={(e) =>
-              onChange({ read: e.target.value as SearchState['read'] })
-            }
-          >
-            <option value="all">全部阅读状态</option>
-            <option value="unread">未读</option>
-            <option value="read">已读</option>
-          </select>
-        </label>
-      </div>
       <details className="search-advanced">
         <summary>
-          <SlidersHorizontal size={15} aria-hidden="true" />
-          高级搜索与权重
+          <SlidersHorizontal size={16} />
+          筛选与高级搜索
           {customWeights && (
             <span className="search-custom-badge">已调整权重</span>
           )}
         </summary>
         <div className="search-advanced-content">
+          <div className="search-filters">
+            <label>
+              <span className="sr-only">公司或机构</span>
+              <select
+                aria-label="公司或机构"
+                value={value.entity}
+                onChange={(e) => onChange({ entity: e.target.value })}
+              >
+                <option value="">全部公司 / 机构</option>
+                {[
+                  ...new Set([
+                    ...entities,
+                    ...(value.entity ? [value.entity] : []),
+                  ]),
+                ].map((entity) => (
+                  <option key={entity} value={entity}>
+                    {entity}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              从
+              <input
+                aria-label="开始日期"
+                type="date"
+                min="1900-01-01"
+                max="9999-12-31"
+                value={value.from}
+                onChange={(e) => onChange({ from: e.target.value })}
+              />
+            </label>
+            <label>
+              至
+              <input
+                aria-label="结束日期"
+                type="date"
+                min="1900-01-01"
+                max="9999-12-31"
+                value={value.to}
+                onChange={(e) => onChange({ to: e.target.value })}
+              />
+            </label>
+            <label>
+              <span className="sr-only">阅读状态</span>
+              <select
+                aria-label="阅读状态"
+                value={value.read}
+                onChange={(e) =>
+                  onChange({ read: e.target.value as SearchState['read'] })
+                }
+              >
+                <option value="all">全部阅读状态</option>
+                <option value="unread">未读</option>
+                <option value="read">已读</option>
+              </select>
+            </label>
+          </div>
           <div className="search-scope-row">
             <label>
               搜索范围

@@ -66,6 +66,7 @@ export type BriefingMeta = Pick<
   Briefing,
   'id' | 'briefingDate' | 'title' | 'summary'
 > & {
+  leadTitle: string;
   count: number;
   tags: string[];
 };
@@ -76,6 +77,7 @@ export const briefingMeta: BriefingMeta[] = briefings.map(
     briefingDate,
     title,
     summary,
+    leadTitle: stories[0]?.title || title,
     count: stories.length,
     tags: [...new Set(stories.flatMap((story) => story.tags))],
   }),

@@ -95,9 +95,9 @@ function subscribeCompact(callback: () => void) {
 function readCollapsed(compact: boolean) {
   try {
     const stored = sessionStorage.getItem(preferenceKey(compact));
-    return stored === null ? compact : stored === 'true';
+    return stored !== 'false';
   } catch {
-    return compact;
+    return true;
   }
 }
 
@@ -161,7 +161,7 @@ export function Live2DCompanion({
   const toggle = (event: { detail: number }) => {
     setRestoreFocus(event.detail === 0);
     setPreferences((value) => ({
-      ...(value ?? { desktop: false, mobile: true }),
+      ...(value ?? { desktop: true, mobile: true }),
       [compact ? 'mobile' : 'desktop']: !collapsed,
     }));
     try {

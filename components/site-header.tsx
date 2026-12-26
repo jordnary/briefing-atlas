@@ -1,9 +1,24 @@
 'use client';
 
-import { useEffect, type CSSProperties } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowRight, Compass, Moon, Search, Sun } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronDown,
+  Moon,
+  Search,
+  Sun,
+  SlidersHorizontal,
+  Check,
+} from 'lucide-react';
+import { Masthead, editionDate } from './editorial';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu';
 import { useReading } from './reading-provider';
 
 const sections = [
@@ -30,10 +45,17 @@ function focusHeaderSearch(smooth = true) {
   return true;
 }
 
-export function SiteHeader() {
+export function SiteHeader({
+  date,
+  children,
+}: {
+  date: string;
+  children: ReactNode;
+}) {
   const pathname = (usePathname() || '/').replace(/\/$/, '') || '/';
   const router = useRouter();
-  const { resolvedTheme, update } = useReading();
+  const picker = useRef<HTMLDetailsElement>(null);
+  const { resolvedTheme, state, update } = useReading();
   const isIssue = /^\/briefings\/\d{4}-\d{2}-\d{2}$/.test(pathname);
   const activeIndex = isIssue
     ? 0
@@ -52,6 +74,10 @@ export function SiteHeader() {
     if (activeIndex < 0) return;
     if (location.hash === '#atlas-search-input') focusHeaderSearch(false);
     const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && picker.current?.open) {
+        picker.current.open = false;
+        picker.current.querySelector('summary')?.focus();
+      }
       if (
         !event.isComposing &&
         !event.repeat &&
@@ -67,23 +93,132 @@ export function SiteHeader() {
     return () => window.removeEventListener('keydown', key);
   }, [router, pathname, activeIndex]);
 
-  if (activeIndex < 0) return null;
-
+  useEffect(() => {
+    const outside = (event: Event) => {
+      if (picker.current && !picker.current.contains(event.target as Node))
+        picker.current.open = false;
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
+  }, []);
+  const dark = resolvedTheme === 'dark';
+  const toggleTheme = () =>
+    update((s) => ({ ...s, theme: dark ? 'light' : 'dark' }));
+  const themeLabel = dark ? '切换浅色模式' : '切换深色模式';
   return (
     <header className="site-header">
-      <Link prefetch={false} className="brand" href="/">
-        <span className="brand-icon">
-          <Compass size={25} />
-        </span>
-        <span>
-          Briefing Atlas<small>科技简报图志</small>
-        </span>
-      </Link>
-      <nav
-        aria-label="主导航"
-        style={{ '--nav-index': activeIndex } as CSSProperties}
-      >
-        <span className="nav-indicator" aria-hidden="true" />
+      <div className="mast">
+        <details className="issue-date-picker" ref={picker}>
+          <summary aria-label={'切换简报日期，' + editionDate(date)}>
+            <CalendarDays size={20} />
+            <time dateTime={date}>{editionDate(date)}</time>
+            <ChevronDown size={16} />
+          </summary>
+          <div className="issue-popover">{children}</div>
+        </details>
+        <Link
+          prefetch={false}
+          className="brand"
+          href="/"
+          aria-label="Briefing Atlas"
+        >
+          <Masthead />
+        </Link>
+        <div className="header-actions">
+          <Link
+            prefetch={false}
+            className="header-search icon-button"
+            href={searchTarget}
+            aria-label={searchLabel}
+            aria-keyshortcuts="Control+k Meta+k"
+            data-tip={`${searchLabel}（Ctrl+K / ⌘K）`}
+            onClick={(event) => {
+              if (
+                !hasSearch ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.button !== 0
+              )
+                return;
+              event.preventDefault();
+              focusHeaderSearch();
+            }}
+          >
+            <Search size={22} />
+          </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className="icon-button"
+              aria-label="阅读设置"
+              data-tip="阅读设置"
+            >
+              <SlidersHorizontal size={21} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="settings-menu">
+              {activeIndex === 0 &&
+                ['summary', 'full'].map((view) => (
+                  <DropdownMenuItem
+                    key={view}
+                    onClick={() => update((s) => ({ ...s, view }))}
+                  >
+                    {state.view === view ? (
+                      <Check size={15} />
+                    ) : (
+                      <span className="menu-spacer" />
+                    )}
+                    {view === 'summary' ? '杂志视图' : '展开全文'}
+                  </DropdownMenuItem>
+                ))}
+              {[16, 18, 20].map((size) => (
+                <DropdownMenuItem
+                  key={size}
+                  onClick={() => update((s) => ({ ...s, fontSize: size }))}
+                >
+                  {state.fontSize === size ? (
+                    <Check size={15} />
+                  ) : (
+                    <span className="menu-spacer" />
+                  )}
+                  {size === 16
+                    ? '标准字号'
+                    : size === 18
+                      ? '舒适字号'
+                      : '大号字体'}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem onClick={toggleTheme}>
+                {dark ? <Sun /> : <Moon />}
+                {themeLabel}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => update((s) => ({ ...s, theme: 'system' }))}
+              >
+                {state.theme === 'system' ? (
+                  <Check size={15} />
+                ) : (
+                  <span className="menu-spacer" />
+                )}
+                跟随系统主题
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <button
+            className="icon-button theme-button"
+            aria-label={themeLabel}
+            data-tip={themeLabel}
+            onClick={toggleTheme}
+          >
+            {dark ? <Sun size={21} /> : <Moon size={21} />}
+          </button>
+        </div>
+      </div>
+      <nav aria-label="主导航">
         {sections.map(({ path, label }, index) => (
           <Link
             prefetch={false}
@@ -102,54 +237,6 @@ export function SiteHeader() {
           </Link>
         ))}
       </nav>
-      <div className="header-actions">
-        <Link
-          prefetch={false}
-          className="header-search"
-          href={searchTarget}
-          aria-label={searchLabel}
-          aria-keyshortcuts="Control+k Meta+k"
-          title={`${searchLabel}（Ctrl+K / ⌘K）`}
-          onClick={(event) => {
-            if (
-              !hasSearch ||
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey ||
-              event.altKey ||
-              event.button !== 0
-            )
-              return;
-            event.preventDefault();
-            focusHeaderSearch();
-          }}
-        >
-          <Search size={17} aria-hidden="true" />
-          <span>{searchLabel}</span>
-          <kbd aria-hidden="true">Ctrl K</kbd>
-          <ArrowRight
-            className="header-search-arrow"
-            size={14}
-            aria-hidden="true"
-          />
-        </Link>
-        <button
-          className="icon-button theme-button"
-          aria-label={
-            resolvedTheme === 'dark' ? '切换浅色模式' : '切换深色模式'
-          }
-          onClick={() =>
-            update((s) => ({
-              ...s,
-              theme: document.documentElement.classList.contains('dark')
-                ? 'light'
-                : 'dark',
-            }))
-          }
-        >
-          {resolvedTheme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
-        </button>
-      </div>
     </header>
   );
 }

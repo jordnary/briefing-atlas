@@ -9,14 +9,11 @@ const selectedDate = (page, issue) =>
   page.locator(`button[data-date="${issue.briefingDate}"]`).first();
 const payloadPattern = (issue) =>
   `**/briefings/${issue.briefingDate}/index.txt*`;
-const heading = (page) => page.locator('.issue-heading h1');
+const displayedDate = (page) => page.locator('.lead time');
 
-async function calendar(page, isMobile) {
-  if (
-    isMobile &&
-    (await page.locator('.mobile-calendar').getAttribute('open')) === null
-  )
-    await page.locator('.mobile-calendar > summary').click();
+async function calendar(page) {
+  if ((await page.locator('.issue-date-picker').getAttribute('open')) === null)
+    await page.locator('.issue-date-picker > summary').click();
 }
 
 async function holdPayload(page, issue) {
@@ -39,10 +36,9 @@ test.beforeEach(async ({ page }) => {
 
 test('calendar arrow keys stay in the visible picker and date jumps sync across months', async ({
   page,
-  isMobile,
 }) => {
   await page.goto('./');
-  await calendar(page, isMobile);
+  await calendar(page);
   await dateButton(page, target).focus();
   await page.keyboard.press('ArrowLeft');
   await expect(dateButton(page, alternate)).toBeFocused();
@@ -52,10 +48,11 @@ test('calendar arrow keys stay in the visible picker and date jumps sync across 
   await page
     .locator('input[aria-label="日期直达"]:visible')
     .fill(otherMonth.briefingDate);
-  await expect(heading(page)).toContainText(
-    otherMonth.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    otherMonth.briefingDate,
   );
-  await calendar(page, isMobile);
+  await calendar(page);
   await expect(
     page.locator('input[aria-label="简报年月"]:visible'),
   ).toHaveValue(otherMonth.briefingDate.slice(0, 7));
@@ -64,8 +61,9 @@ test('calendar arrow keys stay in the visible picker and date jumps sync across 
     'true',
   );
   await page.locator('button.calendar-latest:visible').click();
-  await expect(heading(page)).toContainText(
-    latest.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    latest.briefingDate,
   );
   await expect(selectedDate(page, latest)).toHaveAttribute(
     'aria-pressed',
@@ -75,7 +73,6 @@ test('calendar arrow keys stay in the visible picker and date jumps sync across 
 
 test('cold date selection responds immediately and preserves the page while loading', async ({
   page,
-  isMobile,
 }, testInfo) => {
   const release = await holdPayload(page, target);
   const documents = [];
@@ -84,7 +81,7 @@ test('cold date selection responds immediately and preserves the page while load
       documents.push(request.url());
   });
   await page.goto('./');
-  await calendar(page, isMobile);
+  await calendar(page);
   await dateButton(page, target).click();
   await expect(selectedDate(page, target)).toHaveAttribute(
     'aria-pressed',
@@ -101,16 +98,18 @@ test('cold date selection responds immediately and preserves the page while load
   const loading = page.getByRole('region', { name: '简报加载状态' });
   await expect(loading).toBeVisible();
   await expect(loading).toContainText(target.briefingDate.replaceAll('-', '.'));
-  await expect(heading(page)).toContainText(
-    latest.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    latest.briefingDate,
   );
   await page.screenshot({
     path: testInfo.outputPath('date-loading.png'),
     animations: 'disabled',
   });
   release();
-  await expect(heading(page)).toContainText(
-    target.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    target.briefingDate,
   );
   await expect(page).toHaveURL(
     new RegExp(`/briefings/${target.briefingDate}/$`),
@@ -129,7 +128,6 @@ test('cold date selection responds immediately and preserves the page while load
 
 test('adjacent prefetch is reused without a document reload or another payload request', async ({
   page,
-  isMobile,
 }) => {
   let requests = 0;
   page.on('request', (request) => {
@@ -139,10 +137,11 @@ test('adjacent prefetch is reused without a document reload or another payload r
   const response = page.waitForResponse(payloadPattern(previous));
   await page.goto('./');
   await response;
-  await calendar(page, isMobile);
+  await calendar(page);
   await dateButton(page, previous).click();
-  await expect(heading(page)).toContainText(
-    previous.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    previous.briefingDate,
   );
   await expect(page).toHaveURL(
     new RegExp(`/briefings/${previous.briefingDate}/$`),
@@ -152,17 +151,17 @@ test('adjacent prefetch is reused without a document reload or another payload r
 
 test('rapid selections commit the last date and history restores calendar selection', async ({
   page,
-  isMobile,
 }) => {
   const release = await holdPayload(page, target);
   await page.goto('./');
-  await calendar(page, isMobile);
+  await calendar(page);
   await dateButton(page, target).click();
   await expect(page.locator('.briefing-loading-card')).toBeVisible();
-  await calendar(page, isMobile);
+  await calendar(page);
   await dateButton(page, alternate).click();
-  await expect(heading(page)).toContainText(
-    alternate.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    alternate.briefingDate,
   );
   release();
   await expect(selectedDate(page, alternate)).toHaveAttribute(
@@ -170,16 +169,18 @@ test('rapid selections commit the last date and history restores calendar select
     'true',
   );
   await page.goBack();
-  await expect(heading(page)).toContainText(
-    latest.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    latest.briefingDate,
   );
   await expect(selectedDate(page, latest)).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   await page.goForward();
-  await expect(heading(page)).toContainText(
-    alternate.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    alternate.briefingDate,
   );
   await expect(selectedDate(page, alternate)).toHaveAttribute(
     'aria-pressed',
@@ -190,14 +191,13 @@ test('rapid selections commit the last date and history restores calendar select
 
 test('selecting the displayed issue cancels an in-flight switch on the same route', async ({
   page,
-  isMobile,
 }) => {
   const release = await holdPayload(page, target);
   await page.goto(`briefings/${latest.briefingDate}/`);
-  await calendar(page, isMobile);
+  await calendar(page);
   await dateButton(page, target).click();
   await expect(page.locator('.briefing-loading-card')).toBeVisible();
-  await calendar(page, isMobile);
+  await calendar(page);
   await dateButton(page, latest).click();
   release();
   await expect(page.locator('.briefing-transition-content')).toHaveAttribute(
@@ -205,8 +205,9 @@ test('selecting the displayed issue cancels an in-flight switch on the same rout
     'false',
   );
   await expect(page.locator('.briefing-loading-card')).toHaveCount(0);
-  await expect(heading(page)).toContainText(
-    latest.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    latest.briefingDate,
   );
   await expect(page).toHaveURL(
     new RegExp(`/briefings/${latest.briefingDate}/$`),
@@ -215,14 +216,13 @@ test('selecting the displayed issue cancels an in-flight switch on the same rout
 
 test('empty dates cancel pending navigation and valid dates clear the empty message', async ({
   page,
-  isMobile,
 }) => {
   const release = await holdPayload(page, target);
   await page.goto('./');
-  await calendar(page, isMobile);
+  await calendar(page);
   await dateButton(page, target).click();
   await expect(page.locator('.briefing-loading-card')).toBeVisible();
-  await calendar(page, isMobile);
+  await calendar(page);
   const jump = page.locator('input[aria-label="日期直达"]:visible');
   await jump.fill('2026-09-30');
   release();
@@ -230,12 +230,14 @@ test('empty dates cancel pending navigation and valid dates clear the empty mess
     '2026-09-30 暂无简报',
   );
   await expect(page.locator('.briefing-loading-card')).toHaveCount(0);
-  await expect(heading(page)).toContainText(
-    latest.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    latest.briefingDate,
   );
   await dateButton(page, alternate).click();
-  await expect(heading(page)).toContainText(
-    alternate.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    alternate.briefingDate,
   );
   await expect(page.locator('.calendar-empty:visible')).toHaveCount(0);
 });
@@ -247,8 +249,8 @@ test('reduced motion, dark mode, narrow widths and slow-network recovery remain 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const release = await holdPayload(page, target);
   await page.goto('./');
-  await calendar(page, isMobile);
   await page.getByRole('button', { name: '切换深色模式', exact: true }).click();
+  await calendar(page);
   await dateButton(page, target).click();
   await expect(page.locator('.briefing-loading-card')).toBeVisible();
   for (const selector of [
@@ -276,15 +278,15 @@ test('reduced motion, dark mode, narrow widths and slow-network recovery remain 
   );
   await direct.click();
   release();
-  await expect(heading(page)).toContainText(
-    target.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    target.briefingDate,
   );
   await expect(page.locator('.briefing-loading-card')).toHaveCount(0);
 });
 
 test('keyboard intent warms dates while data saving disables speculative requests', async ({
   page,
-  isMobile,
 }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'connection', {
@@ -298,7 +300,7 @@ test('keyboard intent warms dates while data saving disables speculative request
       requests.push(request.url());
   });
   await page.goto('./');
-  await calendar(page, isMobile);
+  await calendar(page);
   await dateButton(page, target).focus();
   await page.waitForTimeout(1400);
   expect(requests).toHaveLength(0);
@@ -312,8 +314,9 @@ test('keyboard intent warms dates while data saving disables speculative request
   await dateButton(page, alternate).focus();
   await response;
   await page.keyboard.press('Enter');
-  await expect(heading(page)).toContainText(
-    alternate.briefingDate.replaceAll('-', '.'),
+  await expect(displayedDate(page)).toHaveAttribute(
+    'datetime',
+    alternate.briefingDate,
   );
   expect(requests).toHaveLength(1);
 });
