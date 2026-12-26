@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
+import { galleryCover } from '../../lib/gallery-content.mjs';
+
 const issues = JSON.parse(await readFile('generated/briefings.json', 'utf8'));
 const [latest] = issues;
 const noOverflow = async (page) =>
@@ -88,10 +90,10 @@ test('slow gallery photos replace local artwork only after loading', async ({
 }) => {
   const issue = issues.find(
     (item) =>
-      item.stories[0].html.includes('data-gallery=') &&
+      galleryCover(item.stories[0].html) &&
       !item.stories[0].image?.available,
   );
-  test.skip(!issue, 'No gallery in the archive');
+  test.skip(!issue, 'No eligible gallery cover in the archive');
   let release;
   const gate = new Promise((resolve) => {
     release = resolve;

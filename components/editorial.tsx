@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { Story } from '@/lib/content';
-import { galleryParts } from '@/lib/gallery-content.mjs';
+import { galleryCover } from '@/lib/gallery-content.mjs';
 import { href } from '@/lib/paths';
 import { readingText } from '@/lib/domain.mjs';
 
@@ -59,7 +59,7 @@ const subjects = [
   {
     kind: 'systems',
     match:
-      /系统|服务器|算力|芯片|数据中心|模型|机器学习|编程|软件|智能体|代码|GPT|OpenAI|Anthropic|Claude|Gemini|Agent|NVIDIA|\bAI\b/i,
+      /系统|服务器|算力|芯片|数据中心|模型|机器学习|编程|编译器|运行时|\b(?:Ruby|Python|JavaScript|TypeScript|Rust|JIT|ZJIT|YJIT)\b|软件|智能体|代码|GPT|OpenAI|Anthropic|Claude|Gemini|Agent|NVIDIA|\bAI\b/i,
   },
 ] as const;
 export type Illustration = (typeof subjects)[number]['kind'];
@@ -80,18 +80,6 @@ export function sectionName(story: Story) {
   if (subject === 'mobile') return '移动技术';
   if (subject === 'business') return '商业与市场';
   return story.tags[0];
-}
-
-// Prefer an existing editorial photo over an illustration on an issue page.
-// Leave charts and screenshots uncropped in the original article gallery.
-function galleryCover(html?: string) {
-  if (!html?.includes('data-gallery=')) return;
-  return galleryParts(html)
-    .flatMap((part) => ('images' in part ? part.images : []))
-    .find(
-      (item) =>
-        !/(?:截图|图表|图解|标志|结构图|示意图|logo|diagram)/i.test(item.alt),
-    );
 }
 
 export function Artwork({
