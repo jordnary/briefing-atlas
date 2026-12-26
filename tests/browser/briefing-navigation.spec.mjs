@@ -224,16 +224,22 @@ test('empty dates cancel pending navigation and valid dates clear the empty mess
   await expect(page.locator('.briefing-loading-card')).toBeVisible();
   await calendar(page);
   const jump = page.locator('input[aria-label="日期直达"]:visible');
-  await jump.fill('2026-09-30');
+  const nextDay = new Date(latest.briefingDate + 'T00:00:00Z');
+  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+  const emptyDate = nextDay.toISOString().slice(0, 10);
+  await jump.fill(emptyDate);
   release();
   await expect(page.locator('.calendar-empty:visible')).toContainText(
-    '2026-09-30 暂无简报',
+    `${emptyDate} 暂无简报`,
   );
   await expect(page.locator('.briefing-loading-card')).toHaveCount(0);
   await expect(displayedDate(page)).toHaveAttribute(
     'datetime',
     latest.briefingDate,
   );
+  await page
+    .locator('input[aria-label="简报年月"]:visible')
+    .fill(alternate.briefingDate.slice(0, 7));
   await dateButton(page, alternate).click();
   await expect(displayedDate(page)).toHaveAttribute(
     'datetime',
