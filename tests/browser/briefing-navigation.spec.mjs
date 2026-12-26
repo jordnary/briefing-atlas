@@ -135,7 +135,7 @@ test('cold date selection responds immediately and preserves the page while load
     new RegExp(`/briefings/${target.briefingDate}/$`),
   );
   await expect(loading).toHaveCount(0);
-  await expect(page.locator('.briefing-page-enter')).toHaveCSS(
+  await expect(page.locator('.lead .story-content')).toHaveCSS(
     'animation-name',
     'briefing-enter',
   );
@@ -279,6 +279,7 @@ test('reduced motion, dark mode, narrow widths and slow-network recovery remain 
   await expect(page.locator('.briefing-loading-card')).toBeVisible();
   for (const selector of [
     '.briefing-page-enter',
+    '.lead .story-content',
     '.briefing-loading-card',
     '.briefing-loading-spinner',
     '.briefing-loading-track > span',

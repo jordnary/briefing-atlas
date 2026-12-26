@@ -15,6 +15,35 @@ const controls = (page) =>
       elements.map((element) => element.getBoundingClientRect().toJSON()),
     );
 
+test('search borders stay aligned during the heading animation', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  await expect(page.locator('.lead .save-button')).toBeEnabled();
+  await page.addStyleTag({
+    content: `
+      .briefing-page-enter, .page-heading {
+        animation-play-state: paused !important;
+        animation-delay: -130ms !important;
+      }
+    `,
+  });
+  for (const label of ['探索主题', '我的收藏']) {
+    await page.locator('.site-header nav').getByText(label).click();
+    await expect(page.locator('.page-heading h1')).toHaveText(label);
+    await page.evaluate(() => document.fonts.ready);
+    const before = await controls(page);
+    await page.locator('.briefing-page-enter').evaluate((container) => {
+      for (const animation of container.getAnimations({ subtree: true }))
+        animation.finish();
+    });
+    const after = await controls(page);
+    expect(before[0].y).toBeGreaterThan(after[0].y);
+    expect(before.slice(1)).toEqual(after.slice(1));
+  }
+});
+
 test('navigation and search controls stay put while the index loads', async ({
   page,
   isMobile,
