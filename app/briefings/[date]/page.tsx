@@ -12,9 +12,10 @@ export async function generateMetadata({
 }) {
   const { date } = await params;
   const item = briefings.find((item) => item.briefingDate === date);
+  const [year, month, day] = date.split('-');
   return {
     title: item
-      ? `${date} · ${item.title} · Briefing Atlas`
+      ? `${month}.${day} 科技简报 · ${year} · Briefing Atlas`
       : '简报未找到 · Briefing Atlas',
     description: item?.summary,
   };

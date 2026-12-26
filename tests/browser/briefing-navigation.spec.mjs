@@ -39,6 +39,21 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('tab title leads with the issue month and day on direct load and date changes', async ({
+  page,
+}) => {
+  const oldest = issues.at(-1);
+  const titleFor = ({ briefingDate }) =>
+    `${briefingDate.slice(5).replace('-', '.')} 科技简报 · ${briefingDate.slice(0, 4)} · Briefing Atlas`;
+  await page.goto(`briefings/${oldest.briefingDate}/`);
+  await expect(page).toHaveTitle(titleFor(oldest));
+  await calendar(page, latest);
+  await dateButton(page, latest).click();
+  await expect(page).toHaveTitle(titleFor(latest));
+  await page.goBack();
+  await expect(page).toHaveTitle(titleFor(oldest));
+});
+
 test('calendar arrow keys stay in the visible picker and date jumps sync across months', async ({
   page,
 }) => {
