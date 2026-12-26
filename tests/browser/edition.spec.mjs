@@ -12,6 +12,40 @@ const noOverflow = async (page) =>
     )
     .toBeLessThanOrEqual(0);
 
+test('edition keeps the reading column separate from the wide header and footer', async ({
+  page,
+  isMobile,
+}) => {
+  const width = isMobile ? 390 : 1692;
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('./');
+  await expect(page.locator('.live2d-launcher')).toBeVisible();
+  const header = await page.locator('.site-header').boundingBox();
+  const footer = await page.locator('.site-footer').boundingBox();
+  const main = await page.locator('main').boundingBox();
+  expect(header.width).toBeCloseTo(width * 0.9, 1);
+  expect(footer.width).toBeCloseTo(header.width, 1);
+  expect(footer.x).toBeCloseTo(header.x, 1);
+  expect(main.width).toBeCloseTo(isMobile ? header.width : 1260, 1);
+  await noOverflow(page);
+
+  const date = page.locator('.issue-date-picker time');
+  if (isMobile) {
+    await expect(date).toBeHidden();
+    return;
+  }
+  const launcher = await page.locator('.live2d-launcher').boundingBox();
+  expect(launcher.x + launcher.width).toBeCloseTo(footer.x + footer.width, 1);
+  const picker = await page.locator('.issue-date-picker summary').boundingBox();
+  const buttons = page.locator('.header-actions .icon-button');
+  await expect(buttons).toHaveCount(3);
+  for (const button of await buttons.all()) {
+    const box = await button.boundingBox();
+    expect(box.y).toBeCloseTo(picker.y, 1);
+    expect(box.height).toBeCloseTo(picker.height, 1);
+  }
+});
+
 test('edition renders published headlines and switches reading views', async ({
   page,
 }) => {
