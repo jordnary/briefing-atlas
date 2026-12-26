@@ -68,6 +68,61 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('new results enter in order once, with stationary dividers', async ({
+  page,
+  isMobile,
+}) => {
+  await page.setViewportSize({ width: isMobile ? 390 : 1280, height: 1400 });
+  const gate = Promise.withResolvers();
+  await page.route('**/search-index.json', async (route) => {
+    await gate.promise;
+    await route.fulfill({ json: rows });
+  });
+  await page.goto('search/');
+  await page.addStyleTag({
+    content: '.result * { animation-play-state: paused !important; }',
+  });
+  gate.resolve();
+  const first = cards(page).first();
+  const last = cards(page).last();
+  await expect(cards(page).nth(2)).toHaveAttribute('data-entry', 'visible');
+  const content = cards(page).locator(isMobile ? 'h3' : '.story-content');
+  const delays = await content.evaluateAll((elements) =>
+    elements.slice(0, 3).map((element) => {
+      const [animation] = element.getAnimations();
+      return animation.effect.getTiming().delay;
+    }),
+  );
+  expect(delays[1]).toBeGreaterThan(delays[0]);
+  expect(delays[2]).toBeGreaterThan(delays[1]);
+  const box = await first.boundingBox();
+  await first.evaluate((row) => {
+    for (const animation of row.getAnimations({ subtree: true }))
+      animation.finish();
+  });
+  await expect(first).not.toHaveAttribute('data-entry');
+  expect(await first.boundingBox()).toEqual(box);
+  await first.getByRole('button', { name: '收藏新闻' }).click();
+  await first.getByRole('button', { name: '展开预览' }).click();
+  await expect(first).not.toHaveAttribute('data-entry');
+  await expect(last).toHaveAttribute('data-entry', 'pending');
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toHaveAttribute('data-entry', 'visible');
+  await first.scrollIntoViewIfNeeded();
+  await expect(first).not.toHaveAttribute('data-entry');
+});
+
+test('reduced motion exposes all results immediately', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fixture(page);
+  await expect(page.locator('.result[data-entry]')).toHaveCount(0);
+  await expect(cards(page).last()).toHaveCSS('opacity', '1');
+  await expect(cards(page).first().locator('h3')).toHaveCSS(
+    'animation-name',
+    'none',
+  );
+});
+
 test('header search navigation reveals the field after scrolling', async ({
   page,
 }) => {

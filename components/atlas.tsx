@@ -279,6 +279,51 @@ function Calendar({
     </div>
   );
 }
+// Search and bookmark results mount after the index arrives. Stagger only
+// the rows entering together, so a long list never builds up a delay.
+let resultObserver: IntersectionObserver | undefined;
+function revealResult(row: HTMLElement | null) {
+  if (
+    !row ||
+    !('IntersectionObserver' in window) ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    return;
+
+  resultObserver ??= new IntersectionObserver((entries, observer) => {
+    let delay = 0;
+    const visible = entries.filter((entry) => entry.isIntersecting);
+    visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+    for (const { target } of visible) {
+      if (
+        !(target instanceof HTMLElement) ||
+        target.dataset.entry !== 'pending'
+      )
+        continue;
+      observer.unobserve(target);
+      target.style.setProperty('--entry-delay', `${delay}ms`);
+      target.dataset.entry = 'visible';
+      delay = Math.min(delay + 85, 340);
+    }
+  });
+  const observer = resultObserver;
+  row.dataset.entry = 'pending';
+  observer.observe(row);
+  const finish = () => {
+    observer.unobserve(row);
+    delete row.dataset.entry;
+    row.style.removeProperty('--entry-delay');
+    row.removeEventListener('animationend', finish);
+    row.removeEventListener('focusin', onFocus);
+  };
+  const onFocus = () => {
+    if (row.matches(':has(:focus-visible)')) finish();
+  };
+  row.addEventListener('animationend', finish);
+  row.addEventListener('focusin', onFocus);
+  return finish;
+}
+
 function StoryCard({
   story,
   date,
@@ -340,6 +385,7 @@ function StoryCard({
   const previewLabel = expanded ? '收起预览' : '展开预览';
   return (
     <article
+      ref={result ? revealResult : undefined}
       id={story.id}
       data-story-date={date}
       className={`story-card ${variant} ${story.title.length < 24 ? 'short-title' : ''} ${expanded ? 'expanded' : ''} ${read ? 'is-read' : ''}`}

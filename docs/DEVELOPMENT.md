@@ -255,7 +255,11 @@ npm run state:save
 
 ### 内容卡片入场
 
-`components/float-in.tsx` 提供可复用的 `FloatIn` 组件。内容首次进入视口时从下方轻轻浮起并淡入，每次挂载只播放一次；离开视口再返回、收藏或展开预览都不会重播。杂志版按期次整体淡入，`StoryCard` 不再单独播放入场动画。
+`components/briefing-navigation.css` 只移动标题和条目内部的图文。搜索框、栏目横线和卡片分隔线保持原位，避免细线在动画中因小数像素位移变糊。简报次条和往期列表随页面渲染错开入场。
+
+探索主题和我的收藏需等待索引加载。`components/atlas.tsx` 中的 `revealResult` 用同一个 `IntersectionObserver` 观察新条目。同批进入视口的结果从上到下每隔 85 毫秒开始浮现，最长等待 340 毫秒。条目首次进入视口后即停止观察，滚回、收藏和展开预览都不会重播。窄屏的 `.story-content` 使用 `display: contents`，动画需作用于其子元素。
+
+其他独立内容区可以使用 `components/float-in.tsx` 提供的 `FloatIn` 组件。内容首次进入视口时从下方轻轻浮起并淡入，每次挂载只播放一次。
 
 ```tsx
 import { FloatIn } from '@/components/float-in';

@@ -161,6 +161,36 @@
   .lead > :is(.story-content, .cover-link) {
     animation: briefing-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
+  /* Server-rendered lists start immediately, even before hydration. */
+  :is(.secondary, .archive-item) {
+    --entry-delay: 340ms;
+  }
+  :is(.secondary, .archive-item):nth-child(1) {
+    --entry-delay: 85ms;
+  }
+  :is(.secondary, .archive-item):nth-child(2) {
+    --entry-delay: 170ms;
+  }
+  :is(.secondary, .archive-item):nth-child(3) {
+    --entry-delay: 255ms;
+  }
+  .result[data-entry='pending']:not(:target, :focus-within) {
+    opacity: 0;
+  }
+  .archive-item:not(:focus-visible) > *,
+  .secondary:not(:target) > :is(.story-content, .cover-link),
+  .result[data-entry='visible']:not(:target)
+    > :is(.story-content, .cover-link) {
+    animation: briefing-enter 420ms cubic-bezier(0.22, 1, 0.36, 1)
+      var(--entry-delay) backwards;
+  }
+  /* On phones the content wrapper is display: contents. */
+  @media (max-width: 850px) {
+    .result[data-entry='visible']:not(:target) > .story-content > * {
+      animation: briefing-enter 420ms cubic-bezier(0.22, 1, 0.36, 1)
+        var(--entry-delay) backwards;
+    }
+  }
   .briefing-loading-card {
     animation: briefing-enter 200ms ease-out both;
   }
