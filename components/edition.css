@@ -370,10 +370,6 @@ summary::-webkit-details-marker {
   margin-right: auto;
 }
 
-.wide-content main {
-  max-width: 1020px;
-  margin: auto;
-}
 .page-heading,
 .section-heading {
   justify-content: space-between;

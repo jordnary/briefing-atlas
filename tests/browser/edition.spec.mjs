@@ -46,6 +46,21 @@ test('edition keeps the reading column separate from the wide header and footer'
   }
 });
 
+test('archive, search and bookmarks align with the daily edition', async ({
+  page,
+}) => {
+  await page.goto('./');
+  const main = page.locator('main');
+  const edition = await main.boundingBox();
+  for (const route of ['archive/', 'search/', 'bookmarks/']) {
+    await page.goto(route);
+    const box = await main.boundingBox();
+    expect(box.x, route).toBeCloseTo(edition.x, 1);
+    expect(box.width, route).toBeCloseTo(edition.width, 1);
+    await noOverflow(page);
+  }
+});
+
 test('edition renders published headlines and switches reading views', async ({
   page,
 }) => {
