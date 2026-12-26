@@ -69,12 +69,36 @@ body:has(.workspace) .live2d-companion.is-collapsed {
 }
 .live2d-companion .live2d-launcher {
   box-shadow: none;
-  border: 0;
+  /* Anchor the tooltip to the 20px icon inside the 44px hit area. */
+  border: 12px solid transparent;
   background: none;
   color: var(--muted-foreground);
-
   width: 44px;
   height: 44px;
+}
+@media (hover: hover) {
+  .live2d-companion .live2d-launcher:hover {
+    color: var(--primary);
+    background: none;
+  }
+  .live2d-companion .live2d-launcher:is(:hover, :focus-visible)::after {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+  body:has(.reader-dock) .live2d-launcher:is(:hover, :focus-visible)::after {
+    top: auto;
+    bottom: calc(100% + 6px);
+    @media (max-width: 700px) {
+      left: 0;
+      right: auto;
+    }
+  }
+  body:has(.reader-dock) .live2d-launcher:is(:hover, :focus-visible)::before {
+    top: -7px;
+    bottom: auto;
+    transform: rotate(180deg);
+  }
 }
 .live2d-collapse {
   position: absolute;

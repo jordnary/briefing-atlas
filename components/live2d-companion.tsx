@@ -192,7 +192,7 @@ export function Live2DCompanion({
           className="live2d-launcher"
           aria-label="展开看板娘"
           aria-expanded="false"
-          title="展开看板娘"
+          data-tip="展开看板娘"
           onClick={toggle}
           ref={launcher}
         >
