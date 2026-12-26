@@ -32,6 +32,8 @@ const rows = [
   ),
 ];
 const cards = (page) => page.locator('.story-card');
+const pagination = (page) => page.getByRole('navigation', { name: '结果分页' });
+const currentPage = (page) => pagination(page).locator('[aria-current="page"]');
 const input = (page) => page.getByRole('searchbox', { name: '搜索简报内容' });
 const status = (page) =>
   page.locator('.search-results-heading [role="status"]');
@@ -250,8 +252,12 @@ test('pagination resets with filters and reading/bookmark records keep working',
 }) => {
   await fixture(page);
   await expect(cards(page)).toHaveCount(20);
-  await page.getByRole('button', { name: '再显示 20 条' }).click();
-  await expect(cards(page)).toHaveCount(40);
+  await expect(
+    pagination(page).getByRole('button', { name: '上一页' }),
+  ).toBeDisabled();
+  await pagination(page).getByRole('button', { name: '第 2 页' }).click();
+  await expect(currentPage(page)).toHaveText('2');
+  await expect(cards(page)).toHaveCount(20);
   await cards(page)
     .first()
     .getByRole('button', { name: '标记为已读', exact: true })
@@ -260,18 +266,135 @@ test('pagination resets with filters and reading/bookmark records keep working',
   await page.getByRole('combobox', { name: '阅读状态' }).selectOption('unread');
   await expect(status(page)).toHaveText('44 条');
   await expect(cards(page)).toHaveCount(20);
-  await cards(page)
-    .first()
-    .getByRole('button', { name: '收藏新闻', exact: true })
-    .click();
+  await expect(currentPage(page)).toHaveText('1');
+  await expect(page).not.toHaveURL(/page=/);
+  const saved = cards(page).first();
+  const savedTitle = await saved.locator('h3').innerText();
+  const savedId = await saved.getAttribute('id');
+  await saved.getByRole('button', { name: '收藏新闻', exact: true }).click();
   await page
     .getByRole('navigation', { name: '主导航' })
     .getByRole('link', { name: '我的收藏' })
     .click();
   await expect(status(page)).toHaveText('1 条');
   await expect(cards(page)).toHaveCount(1);
-  await input(page).fill('title:普通内容 OR title:游戏');
+  await expect(pagination(page)).toHaveCount(0);
+  await input(page).fill(`title:"${savedTitle}" OR title:游戏`);
+  await expect(cards(page).locator('h3 mark').first()).toBeVisible();
+  await expect(cards(page)).toHaveAttribute('id', savedId);
+});
+
+test('arrows replace rows and page links survive history, sharing and reload', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (url) => {
+          window.copiedSearch = url;
+        },
+      },
+    }),
+  );
+  await fixture(page);
+  const ids = () =>
+    cards(page).evaluateAll((items) => items.map((item) => item.id));
+  const first = await ids();
+  const next = pagination(page).getByRole('button', { name: '下一页' });
+  await next.click();
+  await expect(currentPage(page)).toHaveText('2');
+  await expect(page).toHaveURL(/\?page=2$/);
+  await expect(page.locator('.search-results-heading h2')).toBeFocused();
+  await expect(cards(page).first()).toBeInViewport();
+  const second = await ids();
+  await next.click();
+  await expect(next).toBeDisabled();
+  await expect(cards(page)).toHaveCount(5);
+  expect(new Set([...first, ...second, ...(await ids())]).size).toBe(
+    rows.length,
+  );
+  await page.goBack();
+  await expect(currentPage(page)).toHaveText('2');
+  expect(await ids()).toEqual(second);
+  await page.goForward();
+  await expect(currentPage(page)).toHaveText('3');
+  await pagination(page).getByRole('button', { name: '上一页' }).click();
+  await page.getByRole('button', { name: '复制搜索链接' }).click();
+  expect(await page.evaluate(() => window.copiedSearch)).toBe(page.url());
+  await page.reload();
+  await expect(currentPage(page)).toHaveText('2');
+  expect(await ids()).toEqual(second);
+  await page.getByRole('combobox', { name: '排序方式' }).selectOption('oldest');
+  await expect(currentPage(page)).toHaveText('1');
+  await expect(page).toHaveURL(/\?sort=oldest$/);
+  await input(page).fill('Unity');
+  await expect(pagination(page)).toHaveCount(0);
+});
+
+test('long result sets keep the first, current and last page in a single row', async ({
+  page,
+  isMobile,
+}) => {
+  const articles = Array.from({ length: 460 }, (_, i) =>
+    row(`story-${i}`, `简报 ${i}`),
+  );
+  await page.route('**/search-index.json', (route) =>
+    route.fulfill({ json: articles }),
+  );
+  await page.goto('search/?page=8');
+  await expect(currentPage(page)).toHaveText('8');
+  const items = pagination(page).locator('> *');
+  await expect(items).toHaveText(
+    isMobile
+      ? ['', '1', '…', '8', '…', '23', '']
+      : ['', '1', '…', '7', '8', '9', '…', '23', ''],
+  );
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect(items).toHaveCount(7);
+  expect(
+    await pagination(page).evaluate(
+      (nav) => nav.scrollWidth <= nav.clientWidth,
+    ),
+  ).toBe(true);
+  await pagination(page).getByRole('button', { name: '第 23 页' }).click();
+  await expect(items).toHaveText(['', '1', '…', '21', '22', '23', '']);
+  await expect(cards(page)).toHaveCount(20);
+  await pagination(page).getByRole('button', { name: '第 1 页' }).click();
+  await expect(page).toHaveURL(/\/search\/$/);
+  await expect(items).toHaveText(['', '1', '2', '3', '…', '23', '']);
+});
+
+test('bookmarks clamp an oversized page and return to the previous page when emptied', async ({
+  page,
+}) => {
+  await page.addInitScript(
+    (ids) => {
+      localStorage.setItem(
+        'briefing-atlas:reading:v1',
+        JSON.stringify({
+          version: 1,
+          bookmarks: ids,
+          read: [],
+          theme: 'system',
+          fontSize: 16,
+          view: 'summary',
+          lastRead: null,
+        }),
+      );
+    },
+    rows.slice(0, 21).map((item) => item.id),
+  );
+  await page.route('**/search-index.json', (route) =>
+    route.fulfill({ json: rows }),
+  );
+  await page.goto('bookmarks/?page=999');
+  await expect(currentPage(page)).toHaveText('2');
+  await expect(page).toHaveURL(/\?page=2$/);
   await expect(cards(page)).toHaveCount(1);
+  await cards(page).getByRole('button', { name: '取消收藏' }).click();
+  await expect(cards(page)).toHaveCount(20);
+  await expect(pagination(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/bookmarks\/$/);
 });
 
 test('IME composition stays intact and keyboard search shortcut keeps current query', async ({

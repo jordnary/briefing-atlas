@@ -60,6 +60,7 @@ import {
 } from '@/lib/search-state.mjs';
 import { executeSearchTool, searchToolSchema } from '@/lib/search-tool.mjs';
 import { SearchControls } from './search-controls';
+import { ResultsPagination } from './results-pagination';
 import { useSearchState } from './use-search-state';
 import { useReading, type ReadingState } from './reading-provider';
 import { requestCompanionReaction } from '@/lib/companion-events';
@@ -884,6 +885,7 @@ function SearchNavigationSync({ sync }: { sync: () => void }) {
   useEffect(sync, [params, sync]);
   return null;
 }
+const RESULTS_PER_PAGE = 20;
 function SearchView({
   entities,
   bookmarks = false,
@@ -893,9 +895,17 @@ function SearchView({
 }) {
   const { state, ready, update, notify } = useReading();
   const { index, error, retry } = useIndex();
-  const { filters, paramsReady, change, submit, shareUrl, syncLocation } =
-    useSearchState();
-  const [limit, setLimit] = useState(20);
+  const {
+    filters,
+    page,
+    changePage,
+    paramsReady,
+    change,
+    submit,
+    shareUrl,
+    syncLocation,
+  } = useSearchState();
+  const heading = useRef<HTMLHeadingElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const deferredFilters = useDeferredValue(filters);
   const prepared = useMemo(() => createSearchIndex(index || []), [index]);
@@ -915,25 +925,32 @@ function SearchView({
             : !read.has(story.id))),
     );
   }, [search, bookmarks, state.bookmarks, state.read, deferredFilters.read]);
-  const art = selectArtwork(results.slice(0, limit).map(({ story }) => story));
+  const totalPages = Math.max(1, Math.ceil(results.length / RESULTS_PER_PAGE));
+  const currentPage = Math.min(page, totalPages);
+  const offset = (currentPage - 1) * RESULTS_PER_PAGE;
+  const visibleResults = results.slice(offset, offset + RESULTS_PER_PAGE);
+  const art = selectArtwork(visibleResults.map(({ story }) => story));
   const searching = filters !== deferredFilters;
   const loaded = Boolean(index && ready && paramsReady);
-  const updateFilters = (patch: Partial<SearchState>) => {
-    change(patch);
-    setLimit(20);
+  const goToPage = (next: number) => {
+    if (next === currentPage) return;
+    changePage(next);
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: 'start' });
   };
-  const clear = () => updateFilters(defaultSearchState());
+  const clear = () => change(defaultSearchState());
   const share = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl());
-      notify('已复制搜索链接，包含筛选条件、排序和权重。');
+      notify('已复制搜索链接，包含筛选条件、排序、权重和页码。');
     } catch {
       notify('未能复制链接。可复制浏览器地址栏中的搜索地址。');
     }
   };
   useEffect(() => {
-    setLimit(20);
-  }, [deferredFilters]);
+    // A shared URL or removal of the last bookmark can exceed the last page.
+    if (loaded && !searching && page > totalPages) changePage(totalPages, true);
+  }, [loaded, searching, page, totalPages, changePage]);
   useEffect(() => {
     type Tool = {
       name: string;
@@ -1057,7 +1074,7 @@ function SearchView({
       </div>
       <SearchControls
         value={filters}
-        onChange={updateFilters}
+        onChange={change}
         onSubmit={submit}
         entities={entities}
         invalid={!searching && search.errors.length > 0}
@@ -1073,7 +1090,7 @@ function SearchView({
         </div>
       )}
       <div className="section-heading search-results-heading">
-        <h2>
+        <h2 ref={heading} tabIndex={-1}>
           {bookmarks ? '收藏内容' : filters.q ? '搜索结果' : '全部内容'}{' '}
           <span role="status" aria-live="polite" aria-atomic="true">
             {loaded
@@ -1084,6 +1101,11 @@ function SearchView({
                   : `${results.length} 条`
               : ''}
           </span>
+          {loaded && !searching && totalPages > 1 && (
+            <span className="sr-only">
+              第 {currentPage} 页，共 {totalPages} 页
+            </span>
+          )}
         </h2>
         <div className="search-result-tools">
           <label>
@@ -1092,7 +1114,7 @@ function SearchView({
               aria-label="排序方式"
               value={filters.sort}
               onChange={(e) =>
-                updateFilters({ sort: e.target.value as SearchState['sort'] })
+                change({ sort: e.target.value as SearchState['sort'] })
               }
             >
               <option value="relevance">相关度优先</option>
@@ -1155,7 +1177,7 @@ function SearchView({
         </NoResults>
       ) : (
         <>
-          {results.slice(0, limit).map((result, index) => (
+          {visibleResults.map((result, index) => (
             <StoryCard
               key={result.story.id}
               story={result.story}
@@ -1164,13 +1186,12 @@ function SearchView({
               searchResult={result}
             />
           ))}
-          {results.length > limit && (
-            <button
-              className="load-more outline-button"
-              onClick={() => setLimit((n) => n + 20)}
-            >
-              再显示 {Math.min(20, results.length - limit)} 条
-            </button>
+          {totalPages > 1 && (
+            <ResultsPagination
+              page={currentPage}
+              total={totalPages}
+              onChange={goToPage}
+            />
           )}
         </>
       )}
