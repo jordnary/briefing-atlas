@@ -602,6 +602,25 @@
   background: var(--card);
   color: var(--foreground);
 }
+@media (min-width: 981px) and (hover: hover) {
+  .reader-dock {
+    transition:
+      opacity 160ms ease-out,
+      transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .reader-focused
+    .reader-dock:not(
+      [data-nearby],
+      :has(:focus-visible, .reader-settings-panel)
+    ) {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition:
+      opacity 160ms ease-in 120ms,
+      transform 180ms ease-in 120ms;
+  }
+}
 .reader-dock .icon-button {
   min-width: 36px;
   min-height: 40px;

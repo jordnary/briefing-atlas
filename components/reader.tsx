@@ -226,6 +226,42 @@ function ReaderActions({
   );
 }
 
+function ReaderDock({ focus }: { focus: boolean }) {
+  const dock = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = dock.current;
+    if (!focus || !element) return;
+
+    // Measure the fixed dock before transforms so the reveal area stays still.
+    const track = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' || event.buttons) return;
+      element.toggleAttribute(
+        'data-nearby',
+        event.clientX >= element.offsetLeft - 12 &&
+          event.clientY >= element.offsetTop - 12,
+      );
+    };
+    const clear = () => element.removeAttribute('data-nearby');
+    document.addEventListener('pointermove', track);
+    document.addEventListener('pointerleave', clear);
+    window.addEventListener('blur', clear);
+    return () => {
+      document.removeEventListener('pointermove', track);
+      document.removeEventListener('pointerleave', clear);
+      window.removeEventListener('blur', clear);
+      clear();
+    };
+  }, [focus]);
+
+  return (
+    <div ref={dock} className="reader-dock" role="group" aria-label="阅读工具">
+      <TypeControls />
+      <ReaderSettings />
+    </div>
+  );
+}
+
 function TypeControls() {
   const { state, ready, update } = useReading();
   const changeSize = (amount: number) => {
@@ -936,10 +972,7 @@ export function Reader({ briefing, story, index }: ReaderProps) {
           </div>
         </div>
       </div>
-      <div className="reader-dock" role="group" aria-label="阅读工具">
-        <TypeControls />
-        <ReaderSettings />
-      </div>
+      <ReaderDock focus={focus} />
       <footer className="reader-footer">
         <Link prefetch={false} href="/">
           每日简报

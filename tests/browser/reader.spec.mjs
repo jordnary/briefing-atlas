@@ -128,6 +128,54 @@ test('header tooltips cover the reading progress bar', async ({
   }
 });
 
+test('focus mode reveals reading tools near the corner and during interaction', async ({
+  page,
+  isMobile,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(route());
+  await expect(settings(page)).toBeEnabled();
+  const dock = page.locator('.reader-dock');
+  const bounds = await dock.boundingBox();
+  await page.getByRole('button', { name: '开启专注模式' }).click();
+  await expect(page.locator('.reader-page')).toHaveClass(/reader-focused/);
+  if (isMobile) {
+    await expect(dock).toHaveCSS('pointer-events', 'auto');
+    await settings(page).tap();
+    await expect(panel(page)).toBeVisible();
+    return;
+  }
+
+  await expect(dock).toHaveCSS('opacity', '0');
+  await expect(dock).toHaveCSS('pointer-events', 'none');
+  await page.mouse.move(1278, 898);
+  await expect(dock).toHaveCSS('opacity', '1');
+  await expect(dock).toHaveCSS('transform', 'none');
+  await page.getByRole('button', { name: '放大整篇文字' }).click();
+  await page.mouse.move(400, 400);
+  await expect(dock).toHaveCSS('opacity', '0');
+
+  await page.mouse.move(bounds.x + 5, bounds.y + 5);
+  await expect(dock).toHaveCSS('opacity', '1');
+  await settings(page).click();
+  await page.mouse.move(400, 400);
+  await expect(panel(page)).toBeVisible();
+  await expect(dock).toHaveCSS('pointer-events', 'auto');
+  await page.mouse.click(400, 400);
+  await expect(dock).toHaveCSS('opacity', '0');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('.reader-footer a').first().focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(settings(page)).toBeFocused();
+  await expect(dock).toHaveCSS('opacity', '1');
+  await expect(dock).toHaveCSS('transition-duration', '0s');
+  await page.keyboard.press('Tab');
+  await expect(dock).toHaveCSS('opacity', '0');
+  await page.getByRole('button', { name: '退出专注模式' }).click();
+  await expect(dock).toHaveCSS('opacity', '1');
+});
+
 test('floating tools scale the whole article while reading and dismiss accessibly', async ({
   page,
 }) => {
