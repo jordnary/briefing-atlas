@@ -23,10 +23,13 @@ export function editionDate(date: string) {
 export function standfirst(story: Story) {
   if (story.summaryKind !== 'excerpt') return story.summary;
   const opening = story.body
+    .replace(/^:::gallery\r?\n[\s\S]*?\r?\n:::\s*$/gm, '')
+    .replace(/^配图归档说明[：:][^\n]*$/gm, '')
     .trim()
     .replace(/^#{1,6}[^\n]*\n/, '')
     .split(/\n#{1,6} /)[0];
-  const sentences = readingText(opening).match(/[^。！？]+[。！？]/g) || [];
+  const prose = readingText(opening);
+  const sentences = prose.match(/[^。！？]+[。！？]/g) || [];
   const short = sentences
     .slice(0, 3)
     .map((s: string) => s.trim())
@@ -34,7 +37,10 @@ export function standfirst(story: Story) {
       (s: string) =>
         s.length >= 15 && s.length <= 58 && !/^[”’」]|^[-*]/.test(s),
     );
-  return short || story.summary.replace(/^发生了什么\s*/, '');
+  if (short) return short;
+  if (/^配图归档说明[：:]/.test(story.summary))
+    return sentences[0] || prose.slice(0, 150);
+  return story.summary.replace(/^发生了什么\s*/, '');
 }
 
 // These are decorative illustrations, never reported photographs. Match the
