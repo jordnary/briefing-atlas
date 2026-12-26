@@ -275,6 +275,16 @@ kbd {
   background: var(--primary);
   color: var(--card);
 }
+@media (hover: hover) {
+  .month-overview button.active:hover,
+  .calendar-grid button.selected:hover {
+    background-color: color-mix(in srgb, var(--primary) 88%, var(--foreground));
+  }
+}
+.month-overview button.active:active,
+.calendar-grid button.selected:active {
+  background-color: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+}
 .calendar-grid button i {
   position: absolute;
   bottom: 3px;

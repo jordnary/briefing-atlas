@@ -120,7 +120,7 @@
 }
 .calendar-grid button {
   transition:
-    background-color 140ms ease,
+    background-color 150ms ease,
     color 140ms ease,
     box-shadow 140ms ease;
 }

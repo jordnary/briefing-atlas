@@ -62,24 +62,49 @@ test('archive, search and bookmarks align with the daily edition', async ({
   }
 });
 
-test('selected archive month stays legible while hovered and focused', async ({
+test('selected months and calendar days share hover and press feedback', async ({
   page,
+  isMobile,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('archive/?date=2026-07-01');
-  const july = page.getByRole('button', { name: '7 月', exact: true });
-  await expect(july).toHaveAttribute('aria-pressed', 'true');
-  const { color, backgroundColor } = await july.evaluate((el) => {
-    const style = getComputedStyle(el);
-    return { color: style.color, backgroundColor: style.backgroundColor };
-  });
-  expect(color).not.toBe(backgroundColor);
 
-  await july.hover();
+  async function feedback(button) {
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    const background = () =>
+      button.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const color = await button.evaluate((el) => getComputedStyle(el).color);
+    const idle = await background();
+    expect(color).not.toBe(idle);
+
+    await button.hover();
+    const hovered = await background();
+    if (isMobile) expect(hovered).toBe(idle);
+    else expect(hovered).not.toBe(idle);
+    await expect(button).toHaveCSS('color', color);
+
+    await page.mouse.down();
+    const pressed = await background();
+    expect(pressed).not.toBe(hovered);
+    expect(pressed).not.toBe(idle);
+    await expect(button).toHaveCSS('color', color);
+    await page.mouse.up();
+    return { color, idle, hovered, pressed };
+  }
+
+  const july = page.getByRole('button', { name: '7 月', exact: true });
+  const month = await feedback(july);
   await july.press('Space');
   await expect(july).toBeFocused();
-  await expect(july).toHaveCSS('color', color);
-  await expect(july).toHaveCSS('background-color', backgroundColor);
+  await expect(july).toHaveCSS('color', month.color);
+  await expect(july).toHaveCSS('background-color', month.hovered);
+
+  await page.locator('.issue-date-picker summary').click();
+  const day = page.locator('button[data-date="2026-07-01"]:visible');
+  const date = await feedback(day);
+  expect(date.idle).toBe(month.idle);
+  expect(date.hovered).toBe(month.hovered);
+  expect(date.pressed).toBe(month.pressed);
 });
 
 test('edition renders published headlines and switches reading views', async ({
