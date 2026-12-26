@@ -743,8 +743,13 @@ test('reader tools stay clear and settings, print, and narrow screens keep the c
   await page.emulateMedia({ media: 'screen' });
   await page.setViewportSize({ width: 320, height: 568 });
   await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
-    .toBe(320);
+    .poll(() =>
+      page.evaluate(() => {
+        const root = document.documentElement;
+        return root.scrollWidth - root.offsetWidth;
+      }),
+    )
+    .toBe(0);
   if (!isMobile)
     await expect(
       page.getByRole('button', { name: '展开看板娘' }),

@@ -901,9 +901,13 @@
     padding: 4px 12px calc(4px + env(safe-area-inset-bottom, 0px)) 60px;
     border-width: 1px 0 0;
   }
+  .reader-settings {
+    position: static;
+  }
   .reader-settings-panel {
-    right: 0;
-    width: min(360px, calc(100vw - 24px));
+    bottom: calc(100% + 14px);
+    right: 12px;
+    width: min(360px, calc(100% - 24px));
     max-height: calc(100dvh - 150px - env(safe-area-inset-bottom, 0px));
   }
   .reader-dock .icon-button {

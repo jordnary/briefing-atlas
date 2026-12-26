@@ -23,7 +23,8 @@ test('edition keeps the reading column separate from the wide header and footer'
   const header = await page.locator('.site-header').boundingBox();
   const footer = await page.locator('.site-footer').boundingBox();
   const main = await page.locator('main').boundingBox();
-  expect(header.width).toBeCloseTo(width * 0.9, 1);
+  const available = await page.locator('html').boundingBox();
+  expect(header.width).toBeCloseTo(available.width * 0.9, 1);
   expect(footer.width).toBeCloseTo(header.width, 1);
   expect(footer.x).toBeCloseTo(header.x, 1);
   expect(main.width).toBeCloseTo(isMobile ? header.width : 1260, 1);
@@ -106,7 +107,10 @@ test('missing cover art leaves no blank columns or inaccessible headlines', asyn
     await noOverflow(page);
     const dx = await page.locator('.lead h1').evaluate((el) => {
       const rect = el.getBoundingClientRect();
-      return Math.abs(rect.left + rect.width / 2 - innerWidth / 2);
+      const root = document.documentElement.getBoundingClientRect();
+      return Math.abs(
+        rect.left + rect.width / 2 - (root.left + root.width / 2),
+      );
     });
     expect(dx).toBeLessThan(2);
   }
@@ -139,8 +143,7 @@ test('slow gallery photos replace local artwork only after loading', async ({
 }) => {
   const issue = issues.find(
     (item) =>
-      galleryCover(item.stories[0].html) &&
-      !item.stories[0].image?.available,
+      galleryCover(item.stories[0].html) && !item.stories[0].image?.available,
   );
   test.skip(!issue, 'No eligible gallery cover in the archive');
   let release;

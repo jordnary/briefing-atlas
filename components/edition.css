@@ -359,6 +359,10 @@ summary::-webkit-details-marker {
   gap: 22px;
   border-top: 2px solid var(--foreground);
 }
+/* The footer and its launcher share the bottom edge of the results list. */
+body:has(.loading-text) :is(.site-footer, .live2d-companion.is-collapsed) {
+  visibility: hidden;
+}
 .site-footer a {
   gap: 7px;
 }
@@ -375,6 +379,7 @@ summary::-webkit-details-marker {
   justify-content: space-between;
 }
 .page-heading {
+  min-height: 40px;
   margin: 40px 0 26px;
   gap: 12px;
 }
@@ -513,6 +518,11 @@ summary::-webkit-details-marker {
 }
 .search-results-heading {
   padding-top: 16px;
+}
+.search-results-heading h2 span {
+  display: inline-block;
+  min-width: 7ch;
+  margin-left: 0.25em;
 }
 .result {
   display: grid;

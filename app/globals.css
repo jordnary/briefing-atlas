@@ -38,6 +38,7 @@
   --serif:
     Georgia, 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
   color-scheme: light;
+  scrollbar-gutter: stable;
 }
 .dark {
   --background: #191918;
@@ -562,12 +563,15 @@ figcaption {
   border-radius: 2px;
   font-size: 14px;
 }
+.empty-state,
+.loading-text {
+  min-height: 220px;
+  margin: 25px 0;
+}
 .empty-state {
   border: 0;
   padding: 50px 25px !important;
-  min-height: 220px;
   background: var(--card);
-  margin: 25px 0;
 }
 .empty-title {
   font-size: 18px !important;
@@ -935,8 +939,8 @@ mark {
   margin-top: 13px;
 }
 .loading-text {
-  padding: 40px 0;
-  text-align: center;
+  display: grid;
+  place-items: center;
   color: var(--muted-foreground);
 }
 .load-more {

@@ -311,11 +311,16 @@ test('wide layouts use available space and large type stays usable on small scre
     expect(article.width).toBeGreaterThan(1300);
     expect(prose.width).toBeGreaterThan(1200);
   }
+  const available = await page.locator('html').boundingBox();
   await settings(page).click();
   for (const name of ['标准', '宽屏', '铺满']) {
     await panel(page).getByRole('button', { name, exact: true }).click();
     const layout = await page.locator('.reader-layout').boundingBox();
-    const expectedWidth = { 标准: 1440, 宽屏: 1680, 铺满: 1824 }[name];
+    const expectedWidth = {
+      标准: 1440,
+      宽屏: 1680,
+      铺满: available.width - 96,
+    }[name];
     if (!isMobile) expect(layout.width).toBe(expectedWidth);
   }
   await setRange(page, '整篇缩放', 150);
