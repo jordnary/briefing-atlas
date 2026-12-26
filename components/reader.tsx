@@ -2,7 +2,13 @@
 import Link from 'next/link';
 
 import './reader.css';
-import { CoverArt, Masthead, sectionName, standfirst } from './editorial';
+import {
+  CoverArt,
+  EditorialStar,
+  Masthead,
+  sectionName,
+  standfirst,
+} from './editorial';
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import {
@@ -57,20 +63,6 @@ function formatDate(date: string) {
 
 function readingMinutes(story: Story) {
   return Math.max(1, Math.ceil(readingText(story.body).length / 350));
-}
-
-function ReaderStar({ size }: { size: number }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 100 100"
-      fill="currentColor"
-    >
-      <path d="M50 0 66 34 100 50 66 66 50 100 34 66 0 50 34 34Z" />
-    </svg>
-  );
 }
 
 function ReaderHeader({
@@ -848,7 +840,7 @@ export function Reader({ briefing, story, index }: ReaderProps) {
             </div>
             <div className="reader-end-mark" aria-hidden="true">
               <span />
-              <ReaderStar size={10} />
+              <EditorialStar size={10} />
               <span />
             </div>
             <SourcePanel story={story} />
@@ -961,15 +953,15 @@ export function Reader({ briefing, story, index }: ReaderProps) {
         <Link prefetch={false} href="/">
           每日简报
         </Link>
-        <ReaderStar size={8} />
+        <EditorialStar size={8} />
         <Link prefetch={false} href="/archive/">
           往期简报
         </Link>
-        <ReaderStar size={8} />
+        <EditorialStar size={8} />
         <Link prefetch={false} href="/search/">
           探索主题
         </Link>
-        <ReaderStar size={8} />
+        <EditorialStar size={8} />
         <Link prefetch={false} href="/bookmarks/">
           我的收藏
         </Link>

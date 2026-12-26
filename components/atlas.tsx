@@ -5,7 +5,13 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { MarkdownContent } from './markdown-content';
 import { SiteHeader } from './site-header';
-import { Artwork, editionDate, sectionName, standfirst } from './editorial';
+import {
+  Artwork,
+  EditorialStar,
+  editionDate,
+  sectionName,
+  standfirst,
+} from './editorial';
 import {
   BriefingTransition,
   useBriefingNavigation,
@@ -1142,7 +1148,17 @@ function SearchView({
         </NoResults>
       ) : !loaded ? (
         <p className="loading-text" role="status">
-          正在加载简报…
+          <span className="loading-mark" aria-hidden="true">
+            <EditorialStar size={44} />
+          </span>
+          <span className="loading-message">
+            正在加载简报
+            <span className="loading-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          </span>
         </p>
       ) : search.errors.length ? null : !results.length ? (
         <NoResults

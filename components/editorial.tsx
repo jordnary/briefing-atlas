@@ -14,6 +14,20 @@ export function Masthead() {
   );
 }
 
+export function EditorialStar({ size }: { size: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="currentColor"
+    >
+      <path d="M50 0 66 34 100 50 66 66 50 100 34 66 0 50 34 34Z" />
+    </svg>
+  );
+}
+
 export function editionDate(date: string) {
   const [year, month, day] = date.split('-');
   return date ? `${year}年${Number(month)}月${Number(day)}日` : '选择日期';

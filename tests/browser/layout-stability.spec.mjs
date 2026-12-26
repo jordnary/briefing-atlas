@@ -35,8 +35,10 @@ test('search borders stay aligned during the heading animation', async ({
     await page.evaluate(() => document.fonts.ready);
     const before = await controls(page);
     await page.locator('.briefing-page-enter').evaluate((container) => {
-      for (const animation of container.getAnimations({ subtree: true }))
-        animation.finish();
+      for (const animation of container.getAnimations({ subtree: true })) {
+        if (animation.effect.getTiming().iterations !== Infinity)
+          animation.finish();
+      }
     });
     const after = await controls(page);
     expect(before[0].y).toBeGreaterThan(after[0].y);
@@ -71,11 +73,19 @@ test('navigation and search controls stay put while the index loads', async ({
     let placeholder;
     try {
       await header.getByRole('link', { name: label }).click();
-      await expect(page.locator('.loading-text')).toBeVisible();
+      const loading = page.locator('.loading-text');
+      await expect(loading).toBeVisible();
+      await expect(loading).toHaveText('正在加载简报');
+      await expect(loading).toHaveCSS('font-size', '20px');
+      expect(
+        await loading.evaluate(
+          (el) => el.getAnimations({ subtree: true }).length,
+        ),
+      ).toBe(0);
       await page.evaluate(() => document.fonts.ready);
       expect(await header.boundingBox()).toEqual(initialHeader);
       pending = await controls(page);
-      placeholder = await page.locator('.loading-text').boundingBox();
+      placeholder = await loading.boundingBox();
       await expect(footer).toBeHidden();
     } finally {
       gate.resolve();
@@ -96,4 +106,36 @@ test('navigation and search controls stay put while the index loads', async ({
       );
     }
   }
+});
+
+test('the loading star rotates above the message and dots rise in sequence', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const gate = Promise.withResolvers();
+  await page.route('**/search-index.json', async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto('search/');
+    const loading = page
+      .getByRole('status')
+      .filter({ hasText: '正在加载简报' });
+    const star = loading.locator('svg');
+    await expect(star).toHaveCSS('animation-duration', '8s');
+    const mark = await star.boundingBox();
+    const message = await loading.locator('.loading-message').boundingBox();
+    expect(mark.y + mark.height).toBeLessThan(message.y);
+    const dots = loading.locator('.loading-dots i');
+    await expect(dots.first()).toHaveCSS('animation-duration', '1.6s');
+    expect(
+      await dots.evaluateAll((items) =>
+        items.map((dot) => getComputedStyle(dot).animationDelay),
+      ),
+    ).toEqual(['-0.4s', '-0.2s', '0s']);
+  } finally {
+    gate.resolve();
+  }
+  await expect(page.locator('.loading-text')).toHaveCount(0);
 });
