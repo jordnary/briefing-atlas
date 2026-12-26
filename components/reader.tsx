@@ -67,6 +67,20 @@ function readingMinutes(story: Story) {
   return Math.max(1, Math.ceil(readingText(story.body).length / 350));
 }
 
+function ReaderStar({ size }: { size: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="currentColor"
+    >
+      <path d="M50 0 66 34 100 50 66 66 50 100 34 66 0 50 34 34Z" />
+    </svg>
+  );
+}
+
 function ReaderHeader({
   date,
   focus,
@@ -810,7 +824,9 @@ export function Reader({ briefing, story, index }: ReaderProps) {
               <MarkdownContent html={story.html} />
             </div>
             <div className="reader-end-mark" aria-hidden="true">
-              <span />✦<span />
+              <span />
+              <ReaderStar size={10} />
+              <span />
             </div>
             <SourcePanel story={story} />
             <div className="reader-tags" aria-label="相关主题">
@@ -928,12 +944,15 @@ export function Reader({ briefing, story, index }: ReaderProps) {
         <Link prefetch={false} href="/">
           每日简报
         </Link>
+        <ReaderStar size={8} />
         <Link prefetch={false} href="/archive/">
           往期简报
         </Link>
+        <ReaderStar size={8} />
         <Link prefetch={false} href="/search/">
           探索主题
         </Link>
+        <ReaderStar size={8} />
         <Link prefetch={false} href="/bookmarks/">
           我的收藏
         </Link>
