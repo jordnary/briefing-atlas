@@ -140,7 +140,7 @@ test('galleries carry safe structured images with full captions and retain unusu
   );
 });
 
-test('reader previews use the first gallery image only if there is no editorial cover', () => {
+test('gallery covers prefer marked covers and photos but preserve charts and screenshots', () => {
   const gallery = renderMarkdown(
     ':::gallery\n![Diagram](images/chart.webp)\n:::',
     { basePath: '/archive' },
@@ -148,17 +148,25 @@ test('reader previews use the first gallery image only if there is no editorial 
   const photo = renderMarkdown(':::gallery\n![Car](images/car.webp)\n:::', {
     basePath: '/archive',
   });
-  const preview = { fallbackToFirst: true };
-  assert.equal(galleryCover(gallery), undefined);
-  assert.equal(
-    galleryCover(gallery, preview).src,
-    '/archive/images/chart.webp',
+  const cover = renderMarkdown(
+    ':::gallery\n![发布会封面](images/cover.webp)\n:::',
   );
-  assert.equal(
-    galleryCover(gallery + photo, preview).src,
-    '/archive/images/car.webp',
+  const logo = renderMarkdown(':::gallery\n![品牌标志](images/logo.webp)\n:::');
+  const screenshot = renderMarkdown(
+    ':::gallery\n![界面截图](images/ui.webp)\n:::',
   );
-  assert.equal(galleryCover('<p>Text</p>', preview), undefined);
+  const featured = renderMarkdown(
+    ':::gallery\n![主题图，性能柱状图](images/data.webp)\n:::',
+  );
+  assert.equal(galleryCover(gallery).src, '/archive/images/chart.webp');
+  assert.equal(galleryCover(gallery).contain, true);
+  assert.equal(galleryCover(logo + screenshot).src, '/images/ui.webp');
+  assert.equal(galleryCover(screenshot).contain, true);
+  assert.equal(galleryCover(screenshot + featured).src, '/images/data.webp');
+  assert.equal(galleryCover(gallery + photo).src, '/archive/images/car.webp');
+  assert.equal(galleryCover(photo + cover).src, '/images/cover.webp');
+  assert.equal(galleryCover(photo + cover).contain, false);
+  assert.equal(galleryCover('<p>Text</p>'), undefined);
 });
 
 test('thread export retains explicit citation and image metadata', () => {

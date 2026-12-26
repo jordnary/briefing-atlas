@@ -189,6 +189,12 @@ test('slow gallery photos reserve their space without fetching decoration', asyn
     await expect(cover.locator('img')).toHaveAttribute('loading', 'lazy');
     await expect(cover.locator('img')).toHaveCSS('opacity', '0');
     await expect(page.locator('.lead .illustration')).toHaveCount(0);
+    const photo = galleryCover(issue.stories[0].html);
+    await expect(cover.locator('img')).toHaveAttribute('src', photo.src);
+    await expect(cover.locator('img')).toHaveCSS(
+      'object-fit',
+      photo.contain ? 'contain' : 'cover',
+    );
     before = await cover.boundingBox();
     await expect(page.locator('.lead .story-summary')).toBeVisible();
   } finally {

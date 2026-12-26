@@ -82,21 +82,19 @@ export function Artwork({
   image,
   gallery,
   illustration,
-  fallbackToFirst,
   priority,
 }: {
   image?: Story['image'];
   gallery?: string;
   illustration?: string;
-  fallbackToFirst?: boolean;
   priority?: boolean;
 }) {
   const photo = useMemo(
     () =>
       image?.available
         ? { src: href(image.path), alt: image.alt }
-        : galleryCover(gallery, { fallbackToFirst }),
-    [image, gallery, fallbackToFirst],
+        : galleryCover(gallery),
+    [image, gallery],
   );
   const src =
     photo?.src ??
@@ -106,6 +104,7 @@ export function Artwork({
       key={src}
       src={src}
       alt={photo?.alt ?? ''}
+      contain={photo?.contain}
       decorative={!photo}
       priority={priority}
     />
@@ -115,11 +114,13 @@ export function Artwork({
 export function CoverArt({
   src,
   alt,
+  contain,
   decorative = false,
   priority = false,
 }: {
   src: string;
   alt: string;
+  contain?: boolean;
   decorative?: boolean;
   priority?: boolean;
 }) {
@@ -137,6 +138,7 @@ export function CoverArt({
         alt={alt}
         referrerPolicy="no-referrer"
         loading="lazy"
+        style={contain ? { objectFit: 'contain' } : undefined}
         decoding="async"
         fetchPriority={priority ? 'high' : 'auto'}
         ref={(node) => {

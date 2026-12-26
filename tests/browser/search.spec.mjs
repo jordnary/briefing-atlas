@@ -112,6 +112,10 @@ test('search and bookmarks use article photos without decorative fallbacks', asy
       'src',
       'https://example.org/scene.jpg',
     );
+    await expect(page.locator('#chart .original img')).toHaveCSS(
+      'object-fit',
+      'contain',
+    );
     await page.locator('#broken').scrollIntoViewIfNeeded();
     await expect(page.locator('#broken .story-art')).toHaveCount(0);
     for (const id of ['broken', 'text']) {

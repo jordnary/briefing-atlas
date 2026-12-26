@@ -54,8 +54,7 @@ test('adjacent story covers appear above their links without moving navigation',
   page,
   isMobile,
 }) => {
-  const cover = (item) =>
-    galleryCover(item.html, { fallbackToFirst: true })?.src;
+  const cover = (item) => galleryCover(item.html)?.src;
   const edition = issues.find(
     ({ stories }) =>
       stories.length >= 3 &&

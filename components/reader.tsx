@@ -1,4 +1,5 @@
 'use client';
+import type { ArticleCover } from '@/lib/gallery-content.mjs';
 import Link from 'next/link';
 
 import './reader.css';
@@ -48,7 +49,7 @@ type ReaderProps = {
   index: number;
 };
 export type ReaderBriefing = Pick<Briefing, 'briefingDate' | 'outro'> & {
-  stories: (Pick<Story, 'id' | 'title'> & { cover?: string })[];
+  stories: (Pick<Story, 'id' | 'title'> & { cover?: ArticleCover })[];
 };
 
 function formatDate(date: string) {
@@ -630,11 +631,16 @@ function ReaderIndex({
   );
 }
 
-function StoryPreview({ src }: { src?: string }) {
-  if (!src) return null;
+function StoryPreview({ cover }: { cover?: ArticleCover }) {
+  if (!cover) return null;
   return (
     <div className="reader-story-preview" aria-hidden="true">
-      <CoverArt key={src} src={src} alt="" />
+      <CoverArt
+        key={cover.src}
+        src={cover.src}
+        contain={cover.contain}
+        alt=""
+      />
     </div>
   );
 }
@@ -877,7 +883,7 @@ export function Reader({ briefing, story, index }: ReaderProps) {
                   prefetch={false}
                   href={storyPath(briefing.briefingDate, previous.id)}
                 >
-                  <StoryPreview src={previous.cover} />
+                  <StoryPreview cover={previous.cover} />
                   <ArrowLeft size={16} />
                   <span>
                     <small>上一篇</small>
@@ -900,7 +906,7 @@ export function Reader({ briefing, story, index }: ReaderProps) {
                   prefetch={false}
                   href={storyPath(briefing.briefingDate, next.id)}
                 >
-                  <StoryPreview src={next.cover} />
+                  <StoryPreview cover={next.cover} />
                   <span>
                     <small>下一篇</small>
                     {next.title}

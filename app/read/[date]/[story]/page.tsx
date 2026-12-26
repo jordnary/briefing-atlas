@@ -50,8 +50,8 @@ export default async function ReaderPage({
         stories: briefing.stories.map(({ id, title, image, html }, i) => {
           if (Math.abs(i - index) !== 1) return { id, title };
           const cover = image?.available
-            ? href(image.path)
-            : galleryCover(html, { fallbackToFirst: true })?.src;
+            ? { src: href(image.path), alt: image.alt }
+            : galleryCover(html);
           return { id, title, cover };
         }),
       }}

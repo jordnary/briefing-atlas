@@ -41,8 +41,7 @@ test('originals reserve no artwork and decoration stays outside article data', (
   const original = structuredClone(edition.stories);
   assignIllustrations([edition]);
   assert.deepEqual(edition.stories, original);
-  assert.deepEqual(Object.keys(edition.illustrations), ['01-2', '01-3']);
-  assert.equal(edition.illustrations['01-2'], 'head');
+  assert.deepEqual(Object.keys(edition.illustrations), ['01-3']);
 });
 
 test('specific headlines outrank broad tags and summary references', () => {

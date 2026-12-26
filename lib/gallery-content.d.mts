@@ -7,7 +7,7 @@ export type GalleryImage = {
 export function galleryParts(
   html: string,
 ): Array<{ html: string } | { images: GalleryImage[] }>;
-export function galleryCover(
-  html?: string,
-  options?: { fallbackToFirst?: boolean },
-): GalleryImage | undefined;
+export type ArticleCover = Pick<GalleryImage, 'src' | 'alt'> & {
+  contain?: boolean;
+};
+export function galleryCover(html?: string): ArticleCover | undefined;

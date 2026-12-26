@@ -528,7 +528,6 @@ function StoryCard({
           >
             <Artwork
               illustration={art}
-              fallbackToFirst={result}
               image={story.image}
               gallery={story.html}
               priority={lead}
