@@ -1073,3 +1073,41 @@ mark {
 body {
   position: relative;
 }
+h1,
+h2,
+h3,
+.empty-title {
+  font-family: var(--serif);
+  font-weight: 800;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+@media (hover: hover) {
+  :is(
+      .reader-header-actions,
+      .reader-meta-row .reader-actions,
+      .backup-toolbar,
+      .story-actions,
+      .search-result-tools,
+      .header-actions
+    )
+    > [data-tip]:last-child:is(:hover, :focus-visible)::after,
+  .site-footer > [data-tip]:is(:hover, :focus-visible)::after {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+  @media (max-width: 850px) {
+    .header-actions .header-search[data-tip]:is(:hover, :focus-visible)::after {
+      left: auto;
+      right: 0;
+      transform: none;
+    }
+    .header-actions .theme-button[data-tip]:is(:hover, :focus-visible)::after {
+      left: 0;
+      right: auto;
+      transform: none;
+    }
+  }
+}

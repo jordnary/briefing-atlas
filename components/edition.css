@@ -162,8 +162,7 @@ summary::-webkit-details-marker {
   font-size: 16px;
   letter-spacing: 2px;
 }
-.lead .story-meta:before,
-.reader-article-kicker:before {
+.lead .story-meta:before {
   content: '';
   width: 32px;
   height: 2px;
@@ -171,15 +170,6 @@ summary::-webkit-details-marker {
 }
 .lead time {
   display: none;
-}
-h1,
-h2,
-h3,
-.empty-title {
-  font-family: var(--serif);
-  font-weight: 800;
-  line-height: 1.4;
-  text-wrap: balance;
 }
 .lead h1 {
   font-size: clamp(33px, 2.82vw, 41px);

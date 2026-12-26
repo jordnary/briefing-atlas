@@ -2,6 +2,7 @@
 import Link from 'next/link';
 
 import './reader.css';
+import { Artwork, Masthead, selectArtwork, standfirst } from './editorial';
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import {
@@ -13,7 +14,6 @@ import {
   ChevronDown,
   ChevronUp,
   Clock3,
-  Compass,
   Copy,
   ExternalLink,
   List,
@@ -71,31 +71,28 @@ function ReaderHeader({
   const { resolvedTheme, update } = useReading();
   return (
     <header className="reader-header">
-      <Link prefetch={false} className="reader-brand" href="/">
-        <span className="reader-brand-icon">
-          <Compass size={20} />
-        </span>
-        <span>
-          Briefing Atlas
-          <small>科技简报图志</small>
-        </span>
+      <Link
+        prefetch={false}
+        className="reader-back-link"
+        href={`/briefings/${date}/`}
+        aria-label="返回本期"
+      >
+        <ArrowLeft size={19} />
+        <span>返回本期</span>
       </Link>
-      <nav className="reader-nav" aria-label="阅览导航">
-        <Link prefetch={false} href={`/briefings/${date}/`}>
-          <ArrowLeft size={15} /> 返回本期
-        </Link>
-        <Link prefetch={false} href="/archive/">
-          往期简报
-        </Link>
-        <Link prefetch={false} href="/search/">
-          探索主题
-        </Link>
-      </nav>
+      <Link
+        prefetch={false}
+        className="reader-brand"
+        href="/"
+        aria-label="Briefing Atlas"
+      >
+        <Masthead />
+      </Link>
       <div className="reader-header-actions">
         <button
           className="icon-button reader-focus-toggle"
           aria-label={focus ? '退出专注模式' : '开启专注模式'}
-          title={focus ? '退出专注模式' : '专注模式'}
+          data-tip={focus ? '退出专注模式' : '专注模式'}
           aria-pressed={focus}
           onClick={() => setFocus(!focus)}
         >
@@ -106,7 +103,7 @@ function ReaderHeader({
           aria-label={
             resolvedTheme === 'dark' ? '切换浅色模式' : '切换深色模式'
           }
-          title={resolvedTheme === 'dark' ? '浅色模式' : '深色模式'}
+          data-tip={resolvedTheme === 'dark' ? '浅色模式' : '深色模式'}
           onClick={() =>
             update((current) => ({
               ...current,
@@ -153,6 +150,8 @@ function ReaderActions({
       <button
         className={`reader-action-button ${marked ? 'is-active' : ''}`}
         disabled={!ready}
+        aria-label={marked ? '已收藏' : '收藏'}
+        data-tip={marked ? '取消收藏' : '收藏本文'}
         aria-pressed={marked}
         onClick={() => {
           update((current) => ({
@@ -166,11 +165,13 @@ function ReaderActions({
         }}
       >
         <Bookmark size={16} fill={marked ? 'currentColor' : 'none'} />
-        {marked ? '已收藏' : '收藏'}
+        {completion && (marked ? '已收藏' : '收藏')}
       </button>
       <button
         className={`reader-action-button ${read ? 'is-active' : ''}`}
         disabled={!ready}
+        aria-label={read ? '已读' : completion ? '我读完了' : '标记已读'}
+        data-tip={read ? '标记为未读' : '标记为已读'}
         aria-pressed={read}
         onClick={() => {
           update((current) => ({
@@ -183,11 +184,16 @@ function ReaderActions({
         }}
       >
         <Check size={16} />
-        {read ? '已读' : completion ? '我读完了' : '标记已读'}
+        {completion && (read ? '已读' : '我读完了')}
       </button>
-      <button className="reader-action-button" onClick={copy}>
+      <button
+        className="reader-action-button"
+        onClick={copy}
+        data-tip="复制链接"
+        aria-label="复制链接"
+      >
         <Copy size={16} />
-        复制链接
+        {completion && '复制链接'}
       </button>
     </div>
   );
@@ -509,7 +515,6 @@ function SourcePanel({ story }: { story: Story }) {
     >
       <div className="reader-source-heading">
         <div>
-          <p className="eyebrow">SOURCE &amp; CONTEXT</p>
           <h2 id="source-heading">来源</h2>
         </div>
       </div>
@@ -708,34 +713,6 @@ export function Reader({ briefing, story, index }: ReaderProps) {
       </div>
       <div className="reader-layout">
         <div className="reader-main-column">
-          <div className="reader-breadcrumb">
-            <Link prefetch={false} href="/">
-              每日简报
-            </Link>
-            <span>/</span>
-            <Link
-              prefetch={false}
-              href={`/briefings/${briefing.briefingDate}/`}
-            >
-              {briefing.briefingDate.replaceAll('-', '.')}
-            </Link>
-            <span>/</span>
-            <span>阅读模式</span>
-          </div>
-          <div className="reader-toolbar">
-            <Link
-              prefetch={false}
-              className="reader-back-link"
-              href={`/briefings/${briefing.briefingDate}/`}
-            >
-              <ArrowLeft size={15} /> 返回本期目录
-            </Link>
-            <div className="reader-toolbar-right">
-              <span className="reader-progress-label">
-                阅读进度 {progress}%
-              </span>
-            </div>
-          </div>
           <details className="reader-mobile-index" ref={mobileIndex}>
             <summary>
               <span>
@@ -774,19 +751,10 @@ export function Reader({ briefing, story, index }: ReaderProps) {
           )}
           <main id="main-content" className="reader-article">
             <div className="reader-article-kicker">
-              <span>
-                FIELD NOTES <i /> {String(index + 1).padStart(2, '0')} /{' '}
-                {String(briefing.stories.length).padStart(2, '0')}
-              </span>
-              {story.tags[0] && <span>{story.tags[0]}</span>}
+              {story.tags[0] || '每日简报'}
             </div>
             <h1>{story.title}</h1>
-            <p className="reader-deck">
-              <span className="reader-deck-label">
-                {story.summaryKind === 'excerpt' ? '内容摘录' : '摘要'}
-              </span>
-              {story.summary}
-            </p>
+            <p className="reader-deck">{standfirst(story)}</p>
             <div className="reader-meta-row">
               <span>
                 <CalendarDays size={15} />
@@ -796,28 +764,26 @@ export function Reader({ briefing, story, index }: ReaderProps) {
                 <Clock3 size={15} />
                 {minutes} 分钟阅读
               </span>
+              <ReaderActions story={story} date={briefing.briefingDate} />
             </div>
-            <ReaderActions story={story} date={briefing.briefingDate} />
-            {story.image &&
-              (story.image.available ? (
-                <div className="reader-hero-image">
-                  <ImageGallery
-                    images={[
-                      {
-                        src: href(`/${story.image.path}`),
-                        alt: story.image.alt,
-                        caption: [story.image.caption, story.image.source]
-                          .filter(Boolean)
-                          .join(' · '),
-                      },
-                    ]}
-                  />
-                </div>
-              ) : (
-                <div className="image-fallback reader-image-fallback">
-                  配图暂不可用 · {story.image.alt}
-                </div>
-              ))}
+            {!story.image?.available && (
+              <Artwork kind={selectArtwork(briefing.stories)[index]} priority />
+            )}
+            {story.image?.available && (
+              <div className="reader-hero-image">
+                <ImageGallery
+                  images={[
+                    {
+                      src: href(`/${story.image.path}`),
+                      alt: story.image.alt,
+                      caption: [story.image.caption, story.image.source]
+                        .filter(Boolean)
+                        .join(' · '),
+                    },
+                  ]}
+                />
+              </div>
+            )}
             <div ref={body} id="reader-body" className="reader-content">
               <MarkdownContent html={story.html} />
             </div>
@@ -846,9 +812,6 @@ export function Reader({ briefing, story, index }: ReaderProps) {
               ))}
             </div>
             <section id="reader-next" className="reader-completion">
-              <p className="eyebrow">A MOMENT TO REFLECT</p>
-              <h2>读到这里，留下一点思考。</h2>
-              <p>收藏这条线索，或接着读本期的下一篇。</p>
               <ReaderActions
                 story={story}
                 date={briefing.briefingDate}
@@ -917,10 +880,6 @@ export function Reader({ briefing, story, index }: ReaderProps) {
         </div>
         <div className="reader-side-column">
           <div className="reader-side-sticky">
-            <div className="reader-location">
-              <span className="eyebrow">IN THIS EDITION</span>
-              <p>{briefing.briefingDate.replaceAll('-', '.')}</p>
-            </div>
             <ReaderIndex briefing={briefing} currentId={story.id} />
             <nav className="reader-page-outline" aria-label="本文导航">
               <a href="#reader-body">文章正文</a>
@@ -928,16 +887,7 @@ export function Reader({ briefing, story, index }: ReaderProps) {
               <a href="#reader-next">接着阅读</a>
             </nav>
             <aside className="reader-side-note">
-              <p className="eyebrow">READ SLOWLY</p>
-              <h2>
-                给重要内容
-                <br />
-                多一点时间。
-              </h2>
-              <p>
-                阅读到 {progress}% · 约剩{' '}
-                {Math.max(0, Math.ceil(minutes * (1 - progress / 100)))} 分钟
-              </p>
+              阅读进度 {progress}%
               <progress value={progress} max={100} aria-label="文章阅读进度" />
             </aside>
           </div>
@@ -947,13 +897,19 @@ export function Reader({ briefing, story, index }: ReaderProps) {
         <TypeControls />
         <ReaderSettings />
       </div>
-      <footer className="site-footer reader-footer">
-        <span>
-          Briefing Atlas <b>·</b> 科技简报图志
-        </span>
-        <span>
-          北京时间 <b>·</b> 保持好奇，持续连接。
-        </span>
+      <footer className="reader-footer">
+        <Link prefetch={false} href="/">
+          每日简报
+        </Link>
+        <Link prefetch={false} href="/archive/">
+          往期简报
+        </Link>
+        <Link prefetch={false} href="/search/">
+          探索主题
+        </Link>
+        <Link prefetch={false} href="/bookmarks/">
+          我的收藏
+        </Link>
       </footer>
     </div>
   );
