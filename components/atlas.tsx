@@ -9,6 +9,7 @@ import {
   Artwork,
   editionDate,
   selectArtwork,
+  sectionName,
   standfirst,
   type Illustration,
 } from './editorial';
@@ -335,12 +336,13 @@ function StoryCard({
   const Heading = lead ? 'h1' : result ? 'h3' : 'h2';
   const path = storyPath(date, story.id);
   const tag = story.tags[0];
+  const section = sectionName(story);
   const previewLabel = expanded ? '收起预览' : '展开预览';
   return (
     <article
       id={story.id}
       data-story-date={date}
-      className={`story-card ${variant} ${expanded ? 'expanded' : ''} ${read ? 'is-read' : ''}`}
+      className={`story-card ${variant} ${story.title.length < 24 ? 'short-title' : ''} ${expanded ? 'expanded' : ''} ${read ? 'is-read' : ''}`}
     >
       <div className="story-content">
         <div className="story-meta">
@@ -349,6 +351,8 @@ function StoryCard({
               <span>本期头条</span>
               <time dateTime={date}>{editionDate(date)}</time>
             </>
+          ) : !result && section && section !== tag ? (
+            <span>{section}</span>
           ) : (
             tag && (
               <Link
@@ -372,10 +376,9 @@ function StoryCard({
             <Highlight value={story.title} ranges={presentation?.title} />
           </Link>
         </Heading>
-        {!expanded &&
-          (lead || (!result && !art && !story.image?.available)) && (
-            <p className="story-summary">{standfirst(story)}</p>
-          )}
+        {!expanded && !result && (
+          <p className="story-summary">{standfirst(story)}</p>
+        )}
         {!expanded && result && !presentation?.snippet && (
           <p className="story-summary">
             <Highlight
@@ -466,17 +469,25 @@ function StoryCard({
           </button>
         </div>
       </div>
-      {!expanded && (art || story.image?.available) && (
-        <Link
-          className="cover-link"
-          aria-hidden="true"
-          tabIndex={-1}
-          prefetch={false}
-          href={path}
-        >
-          <Artwork kind={art} image={story.image} priority={lead} />
-        </Link>
-      )}
+      {!expanded &&
+        (art ||
+          story.image?.available ||
+          (!result && story.html.includes('data-gallery='))) && (
+          <Link
+            className="cover-link"
+            aria-hidden="true"
+            tabIndex={-1}
+            prefetch={false}
+            href={path}
+          >
+            <Artwork
+              kind={art}
+              image={story.image}
+              gallery={result ? undefined : story.html}
+              priority={lead}
+            />
+          </Link>
+        )}
       {expanded && (
         <div className="expanded-story">
           <MarkdownContent html={story.html} />
@@ -1083,9 +1094,8 @@ function SearchView({
           {bookmarks && !state.bookmarks.length ? (
             <>
               <Link prefetch={false} href="/" className="text-button">
-                去阅读最新简报
+                去阅读最新简报 <ArrowRight size={16} />
               </Link>
-              <ArrowRight size={16} />
             </>
           ) : (
             <>

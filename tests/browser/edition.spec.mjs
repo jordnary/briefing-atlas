@@ -1,0 +1,119 @@
+import { readFile } from 'node:fs/promises';
+import { test, expect } from '@playwright/test';
+
+const issues = JSON.parse(await readFile('generated/briefings.json', 'utf8'));
+const [latest] = issues;
+const noOverflow = async (page) =>
+  expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    )
+    .toBeLessThanOrEqual(0);
+
+test('edition renders published headlines and switches reading views', async ({
+  page,
+}) => {
+  await page.goto('./');
+  const lead = page.locator('.lead');
+  await expect(lead.getByRole('heading')).toHaveText(latest.stories[0].title);
+  await expect(page.locator('.secondary h2')).toHaveText(
+    latest.stories.slice(1).map((item) => item.title),
+  );
+  await expect(page.locator('.calendar')).toBeHidden();
+  await expect(page.locator('.live2d-launcher')).toBeVisible();
+  await expect(page.locator('.live2d-stage')).toHaveCount(0);
+  const settings = page.getByRole('button', { name: '阅读设置', exact: true });
+  await settings.click();
+  await page.getByRole('menuitem', { name: '展开全文' }).click();
+  await expect(page.locator('.expanded-story')).toHaveCount(
+    latest.stories.length,
+  );
+  await noOverflow(page);
+  await settings.click();
+  await page.getByRole('menuitem', { name: '杂志视图' }).click();
+  await expect(page.locator('.expanded-story')).toHaveCount(0);
+  await page.locator('.issue-date-picker summary').click();
+  await expect(page.locator('.calendar')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.calendar')).toBeHidden();
+});
+
+test('missing cover art leaves no blank columns or inaccessible headlines', async ({
+  page,
+}) => {
+  await page.route('**/*', (route) =>
+    route.request().resourceType() === 'image'
+      ? route.abort()
+      : route.continue(),
+  );
+  await page.goto('./');
+  await expect(page.locator('.lead .save-button')).toBeEnabled();
+  await expect(page.locator('.lead .story-art')).toHaveCount(0);
+  await expect(page.locator('.lead .story-summary')).toBeVisible();
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 860 });
+    await noOverflow(page);
+    const dx = await page.locator('.lead h1').evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return Math.abs(rect.left + rect.width / 2 - innerWidth / 2);
+    });
+    expect(dx).toBeLessThan(2);
+  }
+  await page.locator('.lead .reader-entry').click();
+  await expect(page.locator('.reader-article h1')).toHaveText(
+    latest.stories[0].title,
+  );
+});
+
+test('reader has editorial typography on direct entry and stays navigable in dark mode', async ({
+  page,
+}) => {
+  await page.goto(
+    'read/' + latest.briefingDate + '/' + latest.stories[0].id + '/',
+  );
+  await expect(page.locator('.reader-article h1')).toHaveCSS(
+    'font-family',
+    /Noto Serif SC/,
+  );
+  await page.getByRole('button', { name: '切换深色模式' }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await page.getByRole('link', { name: '我的收藏' }).click();
+  await expect(page.locator('h1')).toHaveText('我的收藏');
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await noOverflow(page);
+});
+
+test('slow gallery photos replace local artwork only after loading', async ({
+  page,
+}) => {
+  const issue = issues.find(
+    (item) =>
+      item.stories[0].html.includes('data-gallery=') &&
+      !item.stories[0].image?.available,
+  );
+  test.skip(!issue, 'No gallery in the archive');
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route('https://**/*', async (route) => {
+    if (route.request().resourceType() !== 'image') return route.continue();
+    await gate;
+    await route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60" fill="teal"/></svg>',
+    });
+  });
+  try {
+    await page.goto('briefings/' + issue.briefingDate + '/', {
+      waitUntil: 'domcontentloaded',
+    });
+    await expect(page.locator('.lead .save-button')).toBeEnabled();
+    await expect(page.locator('.lead .original')).toHaveCount(0);
+    await expect(page.locator('.lead .story-summary')).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.locator('.lead .original img')).toBeVisible();
+  await noOverflow(page);
+});

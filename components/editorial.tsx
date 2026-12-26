@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Story } from '@/lib/content';
+import { galleryParts } from '@/lib/gallery-content.mjs';
 import { href } from '@/lib/paths';
 import { readingText } from '@/lib/domain.mjs';
 
@@ -67,34 +68,90 @@ export function selectArtwork(stories: Pick<Story, 'title' | 'image'>[]) {
   });
 }
 
+export function sectionName(story: Story) {
+  const subject = subjects.find((item) => item.match.test(story.title))?.kind;
+  if (subject === 'policy') return '政策与监管';
+  if (subject === 'mobile') return '移动技术';
+  if (subject === 'business') return '商业与市场';
+  return story.tags[0];
+}
+
+// Prefer an existing editorial photo over an illustration on an issue page.
+// Leave charts and screenshots uncropped in the original article gallery.
+function galleryCover(html?: string) {
+  if (!html?.includes('data-gallery=')) return;
+  return galleryParts(html)
+    .flatMap((part) => ('images' in part ? part.images : []))
+    .find(
+      (item) =>
+        !/(?:截图|图表|图解|标志|结构图|示意图|logo|diagram)/i.test(item.alt),
+    );
+}
+
 export function Artwork({
   image,
+  gallery,
   kind,
   priority = false,
 }: {
   image?: Story['image'];
+  gallery?: string;
   kind?: Illustration;
   priority?: boolean;
 }) {
-  const [failed, setFailed] = useState('');
-  const src = image?.available
-    ? href('/' + image.path)
-    : kind
-      ? href('/images/editorial.webp')
-      : '';
-  if (!src || failed === src) return null;
+  const photo = useMemo(
+    () =>
+      image?.available
+        ? { src: href('/' + image.path), alt: image.alt }
+        : galleryCover(gallery),
+    [image, gallery],
+  );
+
+  // Remote galleries can respond slowly. Keep the illustration or text
+  // layout in place until the browser actually has pixels to show.
+  const [loadedPhoto, setLoadedPhoto] = useState('');
+  const [illustrationFailed, setIllustrationFailed] = useState(false);
+  const ready = photo && loadedPhoto === photo.src;
+  const illustration = kind && !illustrationFailed && !ready;
+  if (!photo && !illustration) return null;
   return (
-    <div className={`story-art ${image?.available ? 'original' : kind}`}>
-      <img
-        src={src}
-        alt={image?.available ? image.alt : ''}
-        loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : 'auto'}
-        ref={(node) => {
-          if (node?.complete && !node.naturalWidth) setFailed(src);
-        }}
-        onError={() => setFailed(src)}
-      />
+    <div
+      className={
+        ready
+          ? 'story-art original'
+          : illustration
+            ? 'story-art ' + kind
+            : 'cover-pending'
+      }
+    >
+      {photo && (
+        <img
+          key={photo.src}
+          src={photo.src}
+          alt={photo.alt}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          fetchPriority={priority ? 'high' : 'auto'}
+          data-loading={!ready || undefined}
+          ref={(node) => {
+            if (node?.complete && node.naturalWidth) setLoadedPhoto(photo.src);
+          }}
+          onLoad={() => setLoadedPhoto(photo.src)}
+        />
+      )}
+      {illustration && (
+        <img
+          src={href('/images/editorial.webp')}
+          alt=""
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          ref={(node) => {
+            if (node?.complete && !node.naturalWidth)
+              setIllustrationFailed(true);
+          }}
+          onError={() => setIllustrationFailed(true)}
+        />
+      )}
     </div>
   );
 }

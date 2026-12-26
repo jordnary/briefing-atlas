@@ -177,6 +177,9 @@ summary::-webkit-details-marker {
   letter-spacing: -0.025em;
   margin: 16px 0;
 }
+.lead.short-title h1 {
+  font-size: clamp(35px, 3.65vw, 55px);
+}
 .lead h1:lang(zh) {
   line-break: strict;
 }
@@ -215,7 +218,19 @@ summary::-webkit-details-marker {
   display: block;
 }
 .cover-link:not(:has(.story-art)) {
-  display: none;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cover-link img[data-loading] {
+  display: block;
+  opacity: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
 }
 .lead .story-art {
   aspect-ratio: 1.92;
@@ -258,6 +273,9 @@ summary::-webkit-details-marker {
   margin-top: 7px;
   line-height: 1.45;
 }
+.secondary:has(.story-art) .story-summary {
+  display: none;
+}
 .secondary .story-summary {
   margin-top: 12px;
 }
@@ -281,9 +299,12 @@ summary::-webkit-details-marker {
   text-align: left;
 }
 @media (min-width: 851px) {
-  .secondary:not(:nth-child(3n + 1), .expanded):not(
+  .secondary-grid:not(:has(.secondary:nth-child(4):last-child))
+    .secondary:not(:nth-child(3n + 1), .expanded):not(
       .expanded + .secondary
-    ):before {
+    ):before,
+  .secondary-grid:has(.secondary:nth-child(4):last-child)
+    .secondary:nth-child(even):not(.expanded):before {
     content: '';
     position: absolute;
     inset: 0 auto 0 -24px;
@@ -296,10 +317,7 @@ summary::-webkit-details-marker {
   ) {
     grid-template-columns: 1fr 1fr;
   }
-  .secondary-grid:has(.secondary:nth-child(4):last-child)
-    .secondary:nth-child(odd):before {
-    display: none;
-  }
+
   .secondary-grid:has(.secondary:only-child) {
     grid-template-columns: 1fr;
   }
@@ -573,7 +591,9 @@ summary::-webkit-details-marker {
     font-size: clamp(20px, 6.4vw, 40px);
   }
   .issue-date-picker > summary {
-    width: 40px;
+    margin-left: -9px;
+    justify-content: center;
+    width: 38px;
   }
   .issue-date-picker time,
   .issue-date-picker summary svg:last-child {
@@ -620,6 +640,9 @@ summary::-webkit-details-marker {
   .lead time {
     display: block;
     margin-left: auto;
+  }
+  .lead.short-title h1 {
+    font-size: clamp(32px, 9vw, 44px);
   }
   .lead h1 {
     font-size: clamp(27px, 7.6vw, 40px);
@@ -777,11 +800,14 @@ summary::-webkit-details-marker {
   }
 }
 @media (max-width: 380px) {
+  .issue-date-picker > summary {
+    width: 34px;
+  }
   .mast .icon-button {
     width: 33px;
   }
   .mast .theme-button {
-    left: 22px;
+    left: 25px;
   }
   .lead .story-meta {
     letter-spacing: 0;
@@ -804,5 +830,46 @@ summary::-webkit-details-marker {
   }
   .story-actions .icon-button {
     width: 34px;
+  }
+}
+
+@media (hover: hover) and (min-width: 851px) {
+  .secondary:not(.expanded, .is-read, :hover, :focus-within)
+    .story-actions:not(:has([aria-pressed='true'])) {
+    opacity: 0;
+  }
+  .secondary .story-actions {
+    transition: opacity 0.15s;
+  }
+}
+@media (min-width: 851px) {
+  .secondary .story-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .secondary .story-actions {
+    margin-top: auto;
+    padding-top: 10px;
+  }
+  .secondary.expanded:only-child {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .secondary-grid:has(.expanded) .secondary {
+    grid-column: 1/-1;
+  }
+  .secondary-grid:has(.expanded) .secondary:before {
+    display: none;
+  }
+  .secondary-grid:has(.expanded) .secondary:not(.expanded) {
+    flex-direction: row;
+    gap: 32px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+  }
+  .secondary-grid:has(.expanded) .secondary:not(.expanded) .cover-link {
+    width: 30%;
+    margin: 0;
   }
 }

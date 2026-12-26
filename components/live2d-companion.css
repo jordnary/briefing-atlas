@@ -53,6 +53,15 @@ body:has(.image-viewer[open], .reader-settings-panel, [aria-modal='true'])
   background: var(--accent);
 }
 
+body:has(.reader-dock) .live2d-companion.is-collapsed {
+position:absolute;right:5%;bottom:96px;
+}
+@media(max-width:700px) {
+body:has(.reader-dock) .live2d-companion.is-collapsed {
+position:fixed;right:auto;left:12px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:71
+}
+}
+
 body:has(.workspace) .live2d-companion.is-collapsed {
   position: absolute;
   right: max(6.5%, calc(50% - 630px));

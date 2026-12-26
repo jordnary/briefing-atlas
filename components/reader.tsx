@@ -2,7 +2,13 @@
 import Link from 'next/link';
 
 import './reader.css';
-import { Artwork, Masthead, selectArtwork, standfirst } from './editorial';
+import {
+  Artwork,
+  Masthead,
+  sectionName,
+  selectArtwork,
+  standfirst,
+} from './editorial';
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import {
@@ -751,7 +757,7 @@ export function Reader({ briefing, story, index }: ReaderProps) {
           )}
           <main id="main-content" className="reader-article">
             <div className="reader-article-kicker">
-              {story.tags[0] || '每日简报'}
+              {sectionName(story) || '每日简报'}
             </div>
             <h1>{story.title}</h1>
             <p className="reader-deck">{standfirst(story)}</p>
@@ -766,9 +772,13 @@ export function Reader({ briefing, story, index }: ReaderProps) {
               </span>
               <ReaderActions story={story} date={briefing.briefingDate} />
             </div>
-            {!story.image?.available && (
-              <Artwork kind={selectArtwork(briefing.stories)[index]} priority />
-            )}
+            {!story.image?.available &&
+              !story.html.includes('data-gallery=') && (
+                <Artwork
+                  kind={selectArtwork(briefing.stories)[index]}
+                  priority
+                />
+              )}
             {story.image?.available && (
               <div className="reader-hero-image">
                 <ImageGallery

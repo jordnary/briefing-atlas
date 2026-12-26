@@ -337,9 +337,18 @@ test('idle time triggers a random main motion once and reduced motion suppresses
   expect(motions).toHaveLength(0);
   if (isMobile) return;
 
+  // Wait for the browser to dispatch the media change before skipping a minute.
+  await page.evaluate(() => {
+    window.__motionChanged = new Promise((resolve) => {
+      matchMedia('(prefers-reduced-motion: reduce)').addEventListener(
+        'change',
+        () => resolve(),
+        { once: true },
+      );
+    });
+  });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  // Media-query change delivery and timer setup can cross a fake-clock turn.
-  // Advance beyond the full idle interval so both desktop and mobile receive it.
+  await page.evaluate(() => window.__motionChanged);
   await page.clock.runFor(100);
   await page.clock.fastForward(60000);
   await page.clock.fastForward(1000);
