@@ -8,7 +8,7 @@ import { readingText } from '../lib/domain.mjs';
 import { searchStories } from '../lib/search.mjs';
 import { validateMarkdown, parseBriefing } from '../scripts/content.mjs';
 import { renderMarkdown } from '../scripts/render-markdown.mjs';
-import { galleryParts } from '../lib/gallery-content.mjs';
+import { galleryCover, galleryParts } from '../lib/gallery-content.mjs';
 import {
   imageGroupKey,
   messageResources,
@@ -138,6 +138,27 @@ test('galleries carry safe structured images with full captions and retain unusu
     renderMarkdown(':::gallery\n## Heading\n\n![A](images/sample.webp)\n:::'),
     /data-gallery=/,
   );
+});
+
+test('reader previews use the first gallery image only if there is no editorial cover', () => {
+  const gallery = renderMarkdown(
+    ':::gallery\n![Diagram](images/chart.webp)\n:::',
+    { basePath: '/archive' },
+  );
+  const photo = renderMarkdown(':::gallery\n![Car](images/car.webp)\n:::', {
+    basePath: '/archive',
+  });
+  const preview = { fallbackToFirst: true };
+  assert.equal(galleryCover(gallery), undefined);
+  assert.equal(
+    galleryCover(gallery, preview).src,
+    '/archive/images/chart.webp',
+  );
+  assert.equal(
+    galleryCover(gallery + photo, preview).src,
+    '/archive/images/car.webp',
+  );
+  assert.equal(galleryCover('<p>Text</p>', preview), undefined);
 });
 
 test('thread export retains explicit citation and image metadata', () => {

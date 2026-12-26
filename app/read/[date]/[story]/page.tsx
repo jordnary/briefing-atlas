@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
 import { briefings } from '@/lib/content';
+import { galleryCover } from '@/lib/gallery-content.mjs';
+import { href } from '@/lib/paths';
 import { Reader } from '@/components/reader';
 
 export const dynamicParams = false;
@@ -45,7 +47,13 @@ export default async function ReaderPage({
       briefing={{
         briefingDate: briefing.briefingDate,
         outro: briefing.outro ? '结语' : '',
-        stories: briefing.stories.map(({ id, title }) => ({ id, title })),
+        stories: briefing.stories.map(({ id, title, image, html }, i) => {
+          if (Math.abs(i - index) !== 1) return { id, title };
+          const cover = image?.available
+            ? href(image.path)
+            : galleryCover(html, { fallbackToFirst: true })?.src;
+          return { id, title, cover };
+        }),
       }}
       story={story}
       index={index}

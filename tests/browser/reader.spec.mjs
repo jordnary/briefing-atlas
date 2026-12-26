@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { defaultState } from '../../lib/domain.mjs';
+import { galleryCover } from '../../lib/gallery-content.mjs';
 
 const issues = JSON.parse(await readFile('generated/briefings.json', 'utf8'));
 const issue = issues.find((item) => item.stories.length > 1);
@@ -47,6 +48,60 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
   });
+});
+
+test('adjacent story covers appear above their links without moving navigation', async ({
+  page,
+  isMobile,
+}) => {
+  const cover = (item) =>
+    galleryCover(item.html, { fallbackToFirst: true })?.src;
+  const edition = issues.find(
+    ({ stories }) =>
+      stories.length >= 3 &&
+      [stories[0], stories[2]].every(
+        (item) => !item.image?.available && cover(item),
+      ),
+  );
+  test.skip(!edition, 'No pair of adjacent gallery covers');
+  const [previous, current, next] = edition.stories;
+  await page.route('https://**/*', (intercept) =>
+    intercept.request().resourceType() === 'image'
+      ? intercept.fulfill({
+          contentType: 'image/svg+xml',
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100" fill="teal"/></svg>',
+        })
+      : intercept.continue(),
+  );
+  await page.goto(`read/${edition.briefingDate}/${current.id}/`);
+  await expect(settings(page)).toBeEnabled();
+  const nav = page.getByRole('navigation', { name: '文章切换' });
+  await nav.scrollIntoViewIfNeeded();
+  const links = nav.getByRole('link');
+  await expect(nav.locator('.reader-story-preview:visible')).toHaveCount(0);
+  if (!isMobile) {
+    for (const [index, item] of [previous, next].entries()) {
+      const link = links.nth(index);
+      const preview = link.locator('.reader-story-preview');
+      const before = await link.boundingBox();
+      await link.hover();
+      await expect(preview.locator('.original img')).toHaveAttribute(
+        'src',
+        cover(item),
+      );
+      await expect(preview).toHaveCSS('opacity', '1');
+      const box = await preview.boundingBox();
+      expect(box.y + box.height).toBeLessThan(before.y);
+      expect(await link.boundingBox()).toEqual(before);
+      await page.mouse.move(0, 0);
+      await expect(preview).toBeHidden();
+    }
+    await links.first().focus();
+    await page.keyboard.press('Tab');
+    await expect(links.last().locator('.reader-story-preview')).toBeVisible();
+  }
+  await links.last().click();
+  await expect(page.locator('.reader-article > h1')).toHaveText(next.title);
 });
 
 test('header tooltips cover the reading progress bar', async ({

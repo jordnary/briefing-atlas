@@ -100,7 +100,18 @@ export function Artwork({
         : galleryCover(gallery),
     [image, gallery],
   );
+  return <CoverArt photo={photo} kind={kind} priority={priority} />;
+}
 
+export function CoverArt({
+  photo,
+  kind,
+  priority = false,
+}: {
+  photo?: { src: string; alt: string };
+  kind?: Illustration;
+  priority?: boolean;
+}) {
   // Remote galleries can respond slowly. Keep the illustration or text
   // layout in place until the browser actually has pixels to show.
   const [loadedPhoto, setLoadedPhoto] = useState('');

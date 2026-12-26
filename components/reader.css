@@ -316,6 +316,7 @@
   border-top: 1px solid var(--border);
 }
 .reader-story-nav a {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 9px;
@@ -330,6 +331,49 @@
 }
 .reader-story-nav a span {
   min-width: 0;
+}
+.reader-story-preview {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 14px);
+  left: 0;
+  width: min(288px, 100%, 55vh);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    visibility 160ms;
+}
+.reader-story-nav a:last-child .reader-story-preview {
+  left: auto;
+  right: 0;
+}
+.reader-story-preview .story-art {
+  border: 4px solid var(--card);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 8px 24px #0002;
+}
+.reader-story-preview img[data-loading] {
+  opacity: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+}
+@media (hover: hover) {
+  .reader-story-nav a:is(:hover, :focus-visible) .reader-story-preview {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (hover: none) {
+  .reader-story-preview {
+    display: none;
+  }
 }
 .reader-story-nav small {
   display: block;
@@ -812,6 +856,10 @@
   .reader-story-nav a:last-child {
     justify-content: flex-start;
     text-align: left;
+  }
+  .reader-story-nav a:last-child .reader-story-preview {
+    left: 0;
+    right: auto;
   }
   .reader-footer-link {
     flex-wrap: wrap;
