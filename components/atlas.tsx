@@ -1146,19 +1146,23 @@ function SearchView({
           。
         </NoResults>
       ) : !loaded ? (
-        <p className="loading-text" role="status">
-          <span className="loading-mark" aria-hidden="true">
-            <EditorialStar size={44} />
-          </span>
-          <span className="loading-message">
-            正在加载简报
-            <span className="loading-dots" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-          </span>
-        </p>
+        <Empty className="empty-state loading-text" role="status">
+          <EmptyHeader>
+            <EmptyMedia className="loading-mark" aria-hidden="true">
+              <EditorialStar size={32} />
+            </EmptyMedia>
+            <EmptyTitle className="empty-title loading-message">
+              正在加载简报
+              <span className="loading-dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </EmptyTitle>
+            {/* Reserve the line occupied by the empty bookmarks link. */}
+            <EmptyDescription className="h-[1lh]" aria-hidden="true" />
+          </EmptyHeader>
+        </Empty>
       ) : search.errors.length ? null : !results.length ? (
         <NoResults
           title={

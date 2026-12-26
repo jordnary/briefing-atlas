@@ -563,12 +563,9 @@ figcaption {
   border-radius: 2px;
   font-size: 14px;
 }
-.empty-state,
-.loading-text {
+.empty-state {
   min-height: 220px;
   margin: 25px 0;
-}
-.empty-state {
   border: 0;
   padding: 50px 25px !important;
   background: var(--card);
@@ -928,25 +925,14 @@ mark {
   color: var(--muted-foreground);
   margin-top: 13px;
 }
-.loading-text {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 18px;
-  color: var(--foreground);
-  font: 700 20px/1.5 var(--serif);
-  letter-spacing: 0.09em;
-}
 .loading-mark {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+  gap: 12px;
   color: var(--primary);
 }
 .loading-mark::before,
 .loading-mark::after {
   content: '';
-  width: 40px;
+  width: 30px;
   height: 1px;
   background: var(--border);
 }

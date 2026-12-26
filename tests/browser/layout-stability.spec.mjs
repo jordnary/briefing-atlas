@@ -15,6 +15,16 @@ const controls = (page) =>
       elements.map((element) => element.getBoundingClientRect().toJSON()),
     );
 
+const statusLayout = (container) =>
+  container
+    .locator('[data-slot="empty-icon"], .empty-title')
+    .evaluateAll((items) =>
+      items.map((item) => {
+        const { x, y, width, height } = item.getBoundingClientRect();
+        return { centerX: Math.round(x + width / 2), y, height };
+      }),
+    );
+
 test('search borders stay aligned during the heading animation', async ({
   page,
 }) => {
@@ -71,12 +81,17 @@ test('navigation and search controls stay put while the index loads', async ({
     );
     let pending;
     let placeholder;
+    let loadingLayout;
     try {
       await header.getByRole('link', { name: label }).click();
       const loading = page.locator('.loading-text');
       await expect(loading).toBeVisible();
       await expect(loading).toHaveText('正在加载简报');
-      await expect(loading).toHaveCSS('font-size', '20px');
+      await expect(loading.locator('.loading-message')).toHaveCSS(
+        'font-size',
+        '18px',
+      );
+      await expect(loading.locator('svg')).toHaveCSS('width', '32px');
       expect(
         await loading.evaluate(
           (el) => el.getAnimations({ subtree: true }).length,
@@ -86,6 +101,7 @@ test('navigation and search controls stay put while the index loads', async ({
       expect(await header.boundingBox()).toEqual(initialHeader);
       pending = await controls(page);
       placeholder = await loading.boundingBox();
+      loadingLayout = await statusLayout(loading);
       await expect(footer).toBeHidden();
     } finally {
       gate.resolve();
@@ -101,9 +117,12 @@ test('navigation and search controls stay put while the index loads', async ({
       expect(await page.locator('.search-field').boundingBox()).toEqual(
         searchField,
       );
-      expect(await page.locator('.empty-state').boundingBox()).toEqual(
-        placeholder,
+      const empty = page.locator('.empty-state');
+      await expect(empty.locator('.empty-title')).toHaveText(
+        '还没有收藏的内容',
       );
+      expect(await empty.boundingBox()).toEqual(placeholder);
+      expect(await statusLayout(empty)).toEqual(loadingLayout);
     }
   }
 });
