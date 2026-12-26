@@ -62,6 +62,26 @@ test('archive, search and bookmarks align with the daily edition', async ({
   }
 });
 
+test('selected archive month stays legible while hovered and focused', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('archive/?date=2026-07-01');
+  const july = page.getByRole('button', { name: '7 月', exact: true });
+  await expect(july).toHaveAttribute('aria-pressed', 'true');
+  const { color, backgroundColor } = await july.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { color: style.color, backgroundColor: style.backgroundColor };
+  });
+  expect(color).not.toBe(backgroundColor);
+
+  await july.hover();
+  await july.press('Space');
+  await expect(july).toBeFocused();
+  await expect(july).toHaveCSS('color', color);
+  await expect(july).toHaveCSS('background-color', backgroundColor);
+});
+
 test('edition renders published headlines and switches reading views', async ({
   page,
 }) => {

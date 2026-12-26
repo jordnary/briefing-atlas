@@ -409,7 +409,7 @@ body:has(.loading-text) :is(.site-footer, .live2d-companion.is-collapsed) {
 .month-overview [data-empty] {
   color: var(--muted-foreground);
 }
-.month-overview button:hover {
+.month-overview button:not(.active):hover {
   color: var(--primary);
 }
 .month-overview .active {
