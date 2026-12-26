@@ -70,6 +70,24 @@ test.beforeEach(async ({ page }) => {
   ).toBeEnabled();
 });
 
+test('gallery controls leave space above and below the visible circles', async ({
+  page,
+}) => {
+  const root = gallery(page);
+  const body = await page.locator('.reader-content').boundingBox();
+  const viewport = await root.locator('.gallery-viewport').boundingBox();
+  const buttons = root.locator('.gallery-navigation button');
+  await expect(buttons).toHaveCount(2);
+  for (const button of await buttons.all()) {
+    const target = await button.boundingBox();
+    expect(target.y - body.y).toBeGreaterThan(5);
+    const circle = await button.locator('svg').boundingBox();
+    expect(circle.width).toBeLessThanOrEqual(32);
+    expect(circle.y - body.y).toBeGreaterThanOrEqual(12);
+    expect(viewport.y - circle.y - circle.height).toBeGreaterThanOrEqual(12);
+  }
+});
+
 test('buttons, direct selection and keyboard navigate every image and survive reader updates', async ({
   page,
 }) => {

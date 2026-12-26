@@ -49,6 +49,30 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('header tooltips cover the reading progress bar', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Tooltips require a hover-capable pointer');
+  await page.goto(route());
+  await expect(settings(page)).toBeEnabled();
+  const bar = await page.locator('.reader-progress').boundingBox();
+  const buttons = page.locator('.reader-header-actions [data-tip]');
+  await expect(buttons).toHaveCount(2);
+  for (const button of await buttons.all()) {
+    await button.hover();
+    const box = await button.boundingBox();
+    // Hiding the bar must not change any pixels inside the tooltip.
+    const clip = { ...bar, x: box.x + box.width / 2 - 10, width: 20 };
+    const visible = await page.screenshot({ clip });
+    const hidden = await page.screenshot({
+      clip,
+      style: '.reader-progress { visibility: hidden }',
+    });
+    expect(visible).toEqual(hidden);
+  }
+});
+
 test('floating tools scale the whole article while reading and dismiss accessibly', async ({
   page,
 }) => {

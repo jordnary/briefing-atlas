@@ -68,10 +68,12 @@ function readingMinutes(story: Story) {
 function ReaderHeader({
   date,
   focus,
+  progress,
   setFocus,
 }: {
   date: string;
   focus: boolean;
+  progress: number;
   setFocus: (value: boolean) => void;
 }) {
   const { resolvedTheme, update } = useReading();
@@ -121,6 +123,9 @@ function ReaderHeader({
         >
           {resolvedTheme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
         </button>
+      </div>
+      <div className="reader-progress" aria-hidden="true">
+        <span style={{ width: `${progress}%` }} />
       </div>
     </header>
   );
@@ -712,11 +717,9 @@ export function Reader({ briefing, story, index }: ReaderProps) {
       <ReaderHeader
         date={briefing.briefingDate}
         focus={focus}
+        progress={progress}
         setFocus={setFocus}
       />
-      <div className="reader-progress" aria-hidden="true">
-        <span style={{ width: `${progress}%` }} />
-      </div>
       <div className="reader-layout">
         <div className="reader-main-column">
           <details className="reader-mobile-index" ref={mobileIndex}>

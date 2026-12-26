@@ -40,12 +40,12 @@
   height: 40px;
 }
 .reader-progress {
-  position: fixed;
-  top: 73px;
+  position: absolute;
+  top: 100%;
   left: 0;
   right: 0;
-  z-index: 60;
   height: 2px;
+  pointer-events: none;
   background: color-mix(in srgb, var(--border) 50%, transparent);
 }
 .reader-progress span {
@@ -756,9 +756,6 @@
   }
   .reader-brand {
     font-size: clamp(19px, 6vw, 28px);
-  }
-  .reader-progress {
-    top: 64px;
   }
   .reader-back-link span {
     display: none;
