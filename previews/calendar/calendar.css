@@ -279,7 +279,7 @@
       border-bottom-color: #222;
     }
     &::after {
-      content: attr(aria-label);
+      content: '切换简报日期';
       top: calc(100% + 6px);
       left: 0;
       background: #222;
