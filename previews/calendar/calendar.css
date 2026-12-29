@@ -1,0 +1,267 @@
+/* Keep the dismissing click on the picker, even above a link or story. */
+.issue-date-picker[open]::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--background) 48%, transparent);
+  z-index: 1;
+  animation: folio-veil 180ms ease-out;
+}
+.issue-date-picker[open] > summary {
+  position: relative;
+  z-index: 2;
+  color: var(--primary);
+}
+.issue-date-picker > summary svg:last-child,
+.folio-title svg {
+  transition: transform 200ms ease;
+}
+@supports selector(details::details-content) {
+  .issue-date-picker::details-content {
+    transition: content-visibility 140ms allow-discrete;
+  }
+  .issue-date-picker:not([open]) .issue-popover {
+    pointer-events: none;
+    opacity: 0;
+    translate: 0 -5px;
+    transition:
+      opacity 130ms,
+      translate 130ms;
+  }
+}
+.issue-date-picker .issue-popover {
+  top: calc(50% + 30px);
+  width: min(360px, 100%);
+  padding: 0 clamp(12px, 4vw, 21px);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-top: 2px solid var(--foreground);
+  border-radius: 2px;
+  box-shadow:
+    0 16px 44px #2117061c,
+    0 3px 8px #2117060a;
+  max-height: calc(100dvh - 98px);
+  overscroll-behavior: contain;
+  user-select: none;
+  animation: folio-open 210ms cubic-bezier(0.2, 0.7, 0.25, 1);
+}
+.folio {
+  --row: clamp(35px, 5.5dvh, 42px);
+  --rule: color-mix(in srgb, var(--border) 69%, transparent);
+  --ink-light: color-mix(in srgb, var(--foreground) 47%, var(--card));
+  --offset: 0px;
+  font-variant-numeric: tabular-nums;
+}
+.folio[data-direction='1'] {
+  --offset: 24px;
+}
+.folio[data-direction='-1'] {
+  --offset: -24px;
+}
+.folio button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: none;
+  transition:
+    background 150ms,
+    color 150ms,
+    transform 150ms;
+}
+.folio button:focus-visible {
+  outline-offset: -2px;
+}
+.folio-head,
+.folio-foot,
+.folio-foot > span {
+  display: flex;
+  align-items: center;
+}
+.folio-head {
+  height: 72px;
+  gap: 3px;
+  margin-right: -7px;
+}
+.folio .folio-title {
+  gap: 10px;
+  margin-right: auto;
+  font:
+    800 23px/1.4 'Times New Roman',
+    var(--serif);
+  letter-spacing: 0.6px;
+  height: 44px;
+}
+.folio-title[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.folio-arrow {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+.folio .folio-arrow:hover {
+  background: var(--muted);
+  color: var(--primary);
+}
+.folio-title:hover,
+.folio-foot button:hover {
+  color: var(--primary);
+}
+.folio button:active {
+  transform: scale(0.94);
+}
+.folio-body {
+  height: calc(var(--row) * 6 + 56px);
+  border-block: 1px solid var(--rule);
+  padding: 0 0 12px;
+  overflow: hidden;
+}
+.folio-days,
+.folio-week,
+.folio-months {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+.folio-week {
+  height: 42px;
+  align-items: center;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.folio-week span:nth-last-child(-n + 2) {
+  color: var(--primary);
+}
+.folio-days button {
+  height: var(--row);
+  font-size: 15px;
+  color: var(--ink-light);
+}
+.folio-days button[data-available] {
+  color: var(--foreground);
+}
+.folio-days button[data-adjacent] {
+  color: color-mix(in srgb, var(--foreground) 28%, var(--card));
+}
+.folio-days button span {
+  display: grid;
+  place-items: center;
+  width: min(94%, 36px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transition:
+    background 150ms,
+    color 150ms;
+}
+.folio-days button[aria-current] span {
+  box-shadow: inset 0 0 0 1px var(--primary);
+  color: var(--primary);
+}
+.folio-days button:hover span,
+.folio-months button:hover {
+  color: var(--primary);
+  background: var(--accent);
+}
+.folio-days button[aria-pressed='true'] span {
+  color: var(--card);
+  background: var(--primary);
+  font-weight: bold;
+}
+.folio-months {
+  height: 100%;
+  grid-template-columns: repeat(3, 1fr);
+  padding-top: 12px;
+  gap: 4px;
+}
+.folio-months button {
+  flex-direction: column;
+  gap: 3px;
+  border-radius: 3px;
+  line-height: 1.5;
+}
+.folio-months small {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.folio-months strong {
+  font:
+    800 17px 'Times New Roman',
+    var(--serif);
+}
+.folio-months button[data-empty] {
+  color: var(--ink-light);
+}
+.folio-months button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--card);
+}
+.folio-months button[aria-pressed='true'] small {
+  color: inherit;
+}
+.folio-foot {
+  justify-content: space-between;
+  height: 57px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.folio-foot > span,
+.folio-foot button {
+  gap: 8px;
+}
+.folio-foot button,
+.folio-foot svg {
+  color: var(--primary);
+}
+.folio-foot button {
+  height: 42px;
+  font-weight: 500;
+}
+.folio-foot button svg {
+  transition: transform 180ms;
+}
+.folio-foot button:hover svg {
+  transform: translateX(3px);
+}
+.folio-turn,
+.folio-title span {
+  animation: folio-page 230ms cubic-bezier(0.2, 0.68, 0.3, 1);
+}
+@keyframes folio-page {
+  from {
+    opacity: 0;
+    transform: translateX(var(--offset));
+  }
+}
+@keyframes folio-open {
+  from {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+}
+@keyframes folio-veil {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 850px) {
+  .issue-date-picker .issue-popover {
+    max-height: calc(100dvh - 78px);
+  }
+  .folio-head {
+    height: 65px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .issue-date-picker[open]::before,
+  .issue-date-picker .issue-popover,
+  .folio-turn,
+  .folio-title span {
+    animation: none;
+  }
+  .issue-date-picker *,
+  .issue-date-picker::details-content,
+  .issue-date-picker:not([open]) .issue-popover {
+    transition: none;
+  }
+}
