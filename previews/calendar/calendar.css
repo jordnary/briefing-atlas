@@ -199,6 +199,16 @@
 .folio-months button[aria-pressed='true'] small {
   color: inherit;
 }
+@media (hover: hover) {
+  .folio-days button[aria-pressed='true']:hover span,
+  .folio-months button[aria-pressed='true']:hover {
+    background-color: color-mix(in srgb, var(--primary) 88%, var(--foreground));
+  }
+}
+.folio-days button[aria-pressed='true']:active span,
+.folio-months button[aria-pressed='true']:active {
+  background-color: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+}
 .folio-foot {
   justify-content: space-between;
   height: 57px;
