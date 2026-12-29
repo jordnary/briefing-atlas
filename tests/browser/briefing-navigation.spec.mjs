@@ -14,11 +14,24 @@ const displayedDate = (page) => page.locator('.lead time');
 async function calendar(page, issue) {
   if ((await page.locator('.issue-date-picker').getAttribute('open')) === null)
     await page.locator('.issue-date-picker > summary').click();
-  if (issue) {
-    const month = page.locator('input[aria-label="简报年月"]:visible');
-    const value = issue.briefingDate.slice(0, 7);
-    if ((await month.inputValue()) !== value) await month.fill(value);
+  await expect(page.locator('.issue-popover')).toBeVisible();
+  if (!issue) return;
+  const month = issue.briefingDate.slice(0, 7);
+  const body = page.locator('.calendar-body');
+  const current = await body.getAttribute('data-month');
+  if (current === month) return;
+  await page.locator('.calendar-title').click();
+  const years = Number(month.slice(0, 4)) - Number(current.slice(0, 4));
+  for (let i = 0; i < Math.abs(years); i++) {
+    await page
+      .getByRole('button', {
+        name: years > 0 ? '下一年' : '上一年',
+        exact: true,
+      })
+      .click();
   }
+  await page.locator(`.calendar-months button[data-month="${month}"]`).click();
+  await expect(body).toHaveAttribute('data-month', month);
 }
 
 async function holdPayload(page, issue) {
@@ -54,6 +67,39 @@ test('tab title leads with the issue month and day on direct load and date chang
   await expect(page).toHaveTitle(titleFor(oldest));
 });
 
+test('browsing months keeps the panel size and archive list stable', async ({
+  page,
+}) => {
+  await page.goto('archive/?date=2026-11-01');
+  const archive = page.locator('.month-overview button.active');
+  await expect(archive).toHaveText('11 月');
+  const url = page.url();
+  await calendar(page);
+  const panel = page.locator('.issue-popover');
+  await expect(panel.locator('input')).toHaveCount(0);
+  await expect(panel.locator('.calendar-days button')).toHaveCount(42);
+  const height = await panel.evaluate((el) => el.offsetHeight);
+  expect(height).toBeGreaterThan(0);
+  await panel.getByRole('button', { name: '下个月' }).click();
+  await expect(panel.locator('.calendar-title')).toHaveText('2026年12月');
+  expect(await panel.evaluate((el) => el.offsetHeight)).toBe(height);
+  await panel.locator('.calendar-title').click();
+  await panel.getByRole('button', { name: '下一年' }).click();
+  await expect(panel.locator('.calendar-months button')).toHaveCount(12);
+  expect(await panel.evaluate((el) => el.offsetHeight)).toBe(height);
+  await panel.locator('[data-month="2027-02"]').click();
+  await expect(panel.locator('.calendar-days button')).toHaveCount(42);
+  expect(await panel.evaluate((el) => el.offsetHeight)).toBe(height);
+  await expect(archive).toHaveText('11 月');
+  const box = await panel.boundingBox();
+  await page.mouse.click(box.x + 30, box.y + box.height + 20);
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(url);
+  await expect(archive).toHaveText('11 月');
+  await calendar(page);
+  await expect(panel.locator('.calendar-title')).toHaveText('2026年11月');
+});
+
 test('calendar arrow keys stay in the visible picker and date jumps sync across months', async ({
   page,
 }) => {
@@ -65,22 +111,22 @@ test('calendar arrow keys stay in the visible picker and date jumps sync across 
   const otherMonth = issues.find(
     (item) => !item.briefingDate.startsWith(latest.briefingDate.slice(0, 7)),
   );
-  await page
-    .locator('input[aria-label="日期直达"]:visible')
-    .fill(otherMonth.briefingDate);
+  await calendar(page, otherMonth);
+  await dateButton(page, otherMonth).click();
   await expect(displayedDate(page)).toHaveAttribute(
     'datetime',
     otherMonth.briefingDate,
   );
   await calendar(page);
-  await expect(
-    page.locator('input[aria-label="简报年月"]:visible'),
-  ).toHaveValue(otherMonth.briefingDate.slice(0, 7));
+  await expect(page.locator('.calendar-body')).toHaveAttribute(
+    'data-month',
+    otherMonth.briefingDate.slice(0, 7),
+  );
   await expect(selectedDate(page, otherMonth)).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await page.locator('button.calendar-latest:visible').click();
+  await page.getByRole('button', { name: '最新一期', exact: true }).click();
   await expect(displayedDate(page)).toHaveAttribute(
     'datetime',
     latest.briefingDate,
@@ -242,15 +288,15 @@ test('empty dates cancel pending navigation and valid dates clear the empty mess
   await calendar(page, target);
   await dateButton(page, target).click();
   await expect(page.locator('.briefing-loading-card')).toBeVisible();
-  await calendar(page);
-  const jump = page.locator('input[aria-label="日期直达"]:visible');
   const nextDay = new Date(latest.briefingDate + 'T00:00:00Z');
   nextDay.setUTCDate(nextDay.getUTCDate() + 1);
   const emptyDate = nextDay.toISOString().slice(0, 10);
-  await jump.fill(emptyDate);
+  const empty = { briefingDate: emptyDate };
+  await calendar(page, empty);
+  await dateButton(page, empty).click();
   release();
-  await expect(page.locator('.calendar-empty:visible')).toContainText(
-    `${emptyDate} 暂无简报`,
+  await expect(page.locator('.calendar [role=status]')).toContainText(
+    '暂无简报',
   );
   await expect(page.locator('.briefing-loading-card')).toHaveCount(0);
   await expect(displayedDate(page)).toHaveAttribute(
@@ -263,7 +309,9 @@ test('empty dates cancel pending navigation and valid dates clear the empty mess
     'datetime',
     alternate.briefingDate,
   );
-  await expect(page.locator('.calendar-empty:visible')).toHaveCount(0);
+  await expect(page.locator('.calendar [role=status]')).not.toContainText(
+    '暂无简报',
+  );
 });
 
 test('reduced motion, dark mode, narrow widths and slow-network recovery remain usable', async ({

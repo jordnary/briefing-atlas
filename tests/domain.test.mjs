@@ -15,15 +15,27 @@ import {
   validateBriefing,
   validateCollection,
 } from '../scripts/content.mjs';
-test('calendar handles leap days, empty grid cells and year boundaries', () => {
+test('calendar fills six Monday-first weeks across leap days and year boundaries', () => {
   assert.equal(isDate('2024-02-29'), true);
   assert.equal(isDate('2026-02-29'), false);
   assert.equal(isDate('2026-02-31'), false);
   assert.equal(isDate('2026-13-01'), false);
-  assert.equal(monthDays('2024-02').filter(Boolean).length, 29);
-  assert.equal(monthDays('2026-02').filter(Boolean).length, 28);
-  assert.equal(monthDays('2026-09')[0], null);
+  for (const [month, count] of [
+    ['2024-02', 29],
+    ['2027-02', 28],
+    ['2026-09', 30],
+    ['2026-11', 30],
+  ]) {
+    const days = monthDays(month);
+    assert.equal(days.length, 42);
+    assert.equal(new Date(days[0]).getUTCDay(), 1);
+    assert.equal(new Date(days[41]).getUTCDay(), 0);
+    assert.equal(days.filter((day) => day.startsWith(month)).length, count);
+  }
+  assert.equal(monthDays('2026-09')[0], '2026-08-31');
   assert.equal(monthDays('2026-09')[1], '2026-09-01');
+  assert.equal(monthDays('2026-12').at(-1), '2027-01-10');
+  assert.deepEqual(monthDays('2026-13'), []);
   assert.equal(shiftMonth('2026-01', -1), '2025-12');
   assert.equal(shiftMonth('2025-12', 1), '2026-01');
 });

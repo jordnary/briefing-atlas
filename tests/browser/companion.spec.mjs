@@ -215,10 +215,7 @@ test('navigation during model loading keeps the pending download and calendar an
   }
   await ready(page);
   await page.locator('.issue-date-picker > summary').click();
-  await page
-    .locator('.issue-date-picker')
-    .getByLabel('日期直达', { exact: true })
-    .fill(issue.briefingDate);
+  await page.locator(`button[data-date="${issue.briefingDate}"]`).click();
   await expect(page).toHaveURL(
     new RegExp(`/briefings/${issue.briefingDate}/$`),
   );

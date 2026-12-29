@@ -9,13 +9,13 @@ import {
 } from 'lucide-react';
 import { EditorialStar } from '@/components/editorial';
 import type { BriefingMeta } from '@/lib/content';
-import { shanghaiDate, shiftMonth } from '@/lib/domain.mjs';
+import { monthDays, shanghaiDate, shiftMonth } from '@/lib/domain.mjs';
 import './calendar.css';
 
 type Props = {
   meta: BriefingMeta[];
-  month: string;
-  setMonth: (month: string) => void;
+  initialMonth: string;
+  onEmpty: () => void;
   selected: string;
   onDate: (date: string) => void;
   pendingDate?: string;
@@ -31,13 +31,16 @@ function offsetDay(date: string, offset: number) {
 
 export default function Calendar({
   meta,
-  month,
-  setMonth,
+  initialMonth,
+  onEmpty,
   selected,
   onDate,
   pendingDate,
 }: Props) {
   const panel = useRef<HTMLDivElement>(null);
+  // Browsing the picker must not change the archive list underneath it.
+  const [draftMonth, setDraftMonth] = useState('');
+  const month = draftMonth || pendingDate?.slice(0, 7) || initialMonth;
   const [today, setToday] = useState('');
   const [overview, setOverview] = useState(false);
   const [direction, setDirection] = useState(0);
@@ -46,10 +49,7 @@ export default function Calendar({
   const [year, number] = month.split('-').map(Number);
   const title = overview ? year + '年' : year + '年' + number + '月';
   const start = month + '-01';
-  const leading = (new Date(start + 'T00:00:00Z').getUTCDay() + 6) % 7;
-  const dates = Array.from({ length: 42 }, (_, i) =>
-    offsetDay(start, i - leading),
-  );
+  const dates = useMemo(() => monthDays(month), [month]);
   const { issues, counts } = useMemo(() => {
     const issues = new Map<string, number>();
     const counts = new Map<string, number>();
@@ -74,7 +74,7 @@ export default function Calendar({
         setOverview(false);
         setHint('');
         setCursor('');
-        if (selected) setMonth(selected.slice(0, 7));
+        setDraftMonth('');
       }
     };
     picker.addEventListener('toggle', reset);
@@ -83,25 +83,20 @@ export default function Calendar({
       picker.removeEventListener('toggle', reset);
       picker.removeEventListener('click', dismiss);
     };
-  }, [selected, setMonth]);
-
-  // Open once on arrival at the preview, including after a full refresh.
-  useEffect(() => {
-    const picker = panel.current?.closest('details');
-    if (picker && location.pathname === '/') picker.open = true;
   }, []);
 
   function go(target: string, mode = overview) {
     if (!supported(target)) return;
     setDirection(mode !== overview ? 0 : target > month ? 1 : -1);
     setOverview(mode);
-    setMonth(target);
+    setDraftMonth(target);
     setHint('');
   }
 
   function select(date: string) {
     if (!issues.has(date)) {
-      if (!date.startsWith(month)) go(date.slice(0, 7));
+      onEmpty();
+      setDraftMonth(date.slice(0, 7));
       setHint(date);
       return;
     }
@@ -152,10 +147,10 @@ export default function Calendar({
       (total ? '共 ' + total + ' 期' : '暂无简报');
 
   return (
-    <div ref={panel} className="folio" data-direction={direction}>
-      <div className="folio-head">
+    <div ref={panel} className="calendar" data-direction={direction}>
+      <div className="calendar-head">
         <button
-          className="folio-title"
+          className="calendar-title"
           onClick={() => go(month, !overview)}
           aria-expanded={overview}
           aria-label={title + (overview ? '，返回日历' : '，选择月份')}
@@ -170,7 +165,7 @@ export default function Calendar({
           return (
             <button
               key={sign}
-              className="folio-arrow"
+              className="calendar-arrow"
               aria-label={
                 (sign < 0 ? '上' : '下') + (overview ? '一年' : '个月')
               }
@@ -186,15 +181,21 @@ export default function Calendar({
           );
         })}
       </div>
-      <div className="folio-body" role="group" aria-label={title}>
+      <div
+        className="calendar-body"
+        data-month={month}
+        role="group"
+        aria-label={title}
+      >
         {overview ? (
-          <div className="folio-months folio-turn" key={year}>
+          <div className="calendar-months calendar-turn" key={year}>
             {Array.from({ length: 12 }, (_, i) => {
               const key = year + '-' + pad(i + 1);
               const count = counts.get(key);
               return (
                 <button
                   key={key}
+                  data-month={key}
                   data-empty={!count || undefined}
                   aria-pressed={key === month}
                   onClick={() => go(key, false)}
@@ -207,14 +208,14 @@ export default function Calendar({
           </div>
         ) : (
           <>
-            <div className="folio-week">
+            <div className="calendar-week">
               {Array.from('一二三四五六日', (d) => (
                 <span key={d}>{d}</span>
               ))}
             </div>
             <div
               key={month}
-              className="folio-days folio-turn"
+              className="calendar-days calendar-turn"
               onPointerLeave={() => setHint('')}
               onBlur={() => setHint('')}
             >
@@ -222,6 +223,7 @@ export default function Calendar({
                 <button
                   key={date}
                   data-date={date}
+                  data-pending={date === pendingDate || undefined}
                   data-adjacent={!date.startsWith(month) || undefined}
                   data-available={issues.has(date) || undefined}
                   disabled={!supported(date)}
@@ -246,7 +248,7 @@ export default function Calendar({
           </>
         )}
       </div>
-      <div className="folio-foot">
+      <div className="calendar-foot">
         <span>
           <EditorialStar size={13} />
           <span role="status">{status}</span>

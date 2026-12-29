@@ -4,6 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { MarkdownContent } from './markdown-content';
+import Calendar from './calendar';
 import { SiteHeader } from './site-header';
 import {
   Artwork,
@@ -25,8 +26,6 @@ import {
   BookOpen,
   Bookmark,
   Check,
-  ChevronLeft,
-  ChevronRight,
   ExternalLink,
   Link as LinkIcon,
   Search,
@@ -36,13 +35,7 @@ import {
 } from 'lucide-react';
 import type { Briefing, BriefingMeta, IndexStory, Story } from '@/lib/content';
 import { href, storyHref, storyPath } from '@/lib/paths';
-import {
-  isDate,
-  monthDays,
-  shanghaiDate,
-  shiftMonth,
-  validateReadingState,
-} from '@/lib/domain.mjs';
+import { isDate, shanghaiDate, validateReadingState } from '@/lib/domain.mjs';
 import {
   createSearchIndex,
   isSearchIndexPayload,
@@ -129,154 +122,6 @@ function NoResults({
         <EmptyDescription>{children}</EmptyDescription>
       </EmptyHeader>
     </Empty>
-  );
-}
-function Calendar({
-  meta,
-  month,
-  setMonth,
-  selected,
-  onDate,
-  pendingDate,
-}: {
-  meta: BriefingMeta[];
-  month: string;
-  setMonth: (m: string) => void;
-  selected: string;
-  onDate: (date: string) => void;
-  pendingDate?: string;
-}) {
-  const [today, setToday] = useState('');
-  const calendarRef = useRef<HTMLDivElement>(null);
-  useEffect(() => setToday(shanghaiDate()), []);
-  const available = new Map(
-    meta.map((item) => [item.briefingDate, item.count]),
-  );
-  const selectDate = (date: string) => {
-    onDate(date);
-    if (available.has(date)) {
-      const picker = calendarRef.current?.closest('details');
-      if (picker) {
-        picker.open = false;
-        picker.querySelector('summary')?.focus({ preventScroll: true });
-      }
-    }
-  };
-  const go = (e: React.KeyboardEvent<HTMLButtonElement>, date: string) => {
-    const offsets: Record<string, number> = {
-      ArrowLeft: -1,
-      ArrowRight: 1,
-      ArrowUp: -7,
-      ArrowDown: 7,
-    };
-    if (!(e.key in offsets)) return;
-    e.preventDefault();
-    const next = new Date(`${date}T00:00:00Z`);
-    next.setUTCDate(next.getUTCDate() + offsets[e.key]);
-    const target = next.toISOString().slice(0, 10);
-    if (Number(target.slice(0, 4)) < 1900 || Number(target.slice(0, 4)) > 2100)
-      return;
-    setMonth(target.slice(0, 7));
-    requestAnimationFrame(() =>
-      calendarRef.current
-        ?.querySelector<HTMLButtonElement>(`[data-date="${target}"]`)
-        ?.focus(),
-    );
-  };
-  return (
-    <div className="calendar" ref={calendarRef}>
-      <div className="calendar-title">
-        <label className="month-input-label">
-          <span className="sr-only">简报年月</span>
-          <input
-            aria-label="简报年月"
-            type="month"
-            min="1900-01"
-            max="2100-12"
-            value={month}
-            onChange={(e) => {
-              if (
-                /^\d{4}-\d{2}$/.test(e.target.value) &&
-                isDate(`${e.target.value}-01`)
-              )
-                setMonth(e.target.value);
-            }}
-          />
-        </label>
-        <button
-          className="icon-button small"
-          aria-label="上个月"
-          disabled={month <= '1900-01'}
-          onClick={() => setMonth(shiftMonth(month, -1))}
-        >
-          <ChevronLeft size={17} />
-        </button>
-        <button
-          className="icon-button small"
-          aria-label="下个月"
-          disabled={month >= '2100-12'}
-          onClick={() => setMonth(shiftMonth(month, 1))}
-        >
-          <ChevronRight size={17} />
-        </button>
-      </div>
-      <div className="calendar-grid" role="group" aria-label={`${month} 日历`}>
-        {'一二三四五六日'.split('').map((day) => (
-          <span className="weekday" key={day}>
-            {day}
-          </span>
-        ))}
-        {monthDays(month).map((date: string | null, index: number) =>
-          date ? (
-            <button
-              key={date}
-              data-date={date}
-              data-pending={date === pendingDate || undefined}
-              onKeyDown={(event) => go(event, date)}
-              onClick={() => selectDate(date)}
-              aria-label={`${date}，${available.has(date) ? `${available.get(date)} 条简报内容` : '暂无简报'}${date === today ? '，今天' : ''}`}
-              aria-pressed={selected === date}
-              aria-current={date === today ? 'date' : undefined}
-              className={`${selected === date ? 'selected ' : ''}${available.has(date) ? 'has-issue ' : ''}${date === today ? 'today' : ''}`}
-            >
-              {Number(date.slice(-2))}
-              {available.has(date) && <i />}
-            </button>
-          ) : (
-            <span key={`blank-${index}`} />
-          ),
-        )}
-      </div>
-      <p className="calendar-note">
-        <i /> 有简报 <span>◎ 今天</span>
-      </p>
-      <label className="date-jump">
-        日期直达
-        <input
-          aria-label="日期直达"
-          type="date"
-          min="1900-01-01"
-          max="2100-12-31"
-          value={selected}
-          onChange={(e) => {
-            if (isDate(e.target.value)) {
-              setMonth(e.target.value.slice(0, 7));
-              selectDate(e.target.value);
-            }
-          }}
-        />
-      </label>
-      <button
-        className="text-button calendar-latest"
-        onClick={() => {
-          if (!meta[0]) return;
-          setMonth(meta[0].briefingDate.slice(0, 7));
-          selectDate(meta[0].briefingDate);
-        }}
-      >
-        回到最新一期 <ArrowRight size={14} />
-      </button>
-    </div>
   );
 }
 // Search and bookmark results mount after the index arrives. Stagger only
@@ -804,7 +649,7 @@ function Archive({
       </div>
       {selected && !meta.some((item) => item.briefingDate === selected) && (
         <div className="date-empty" role="status">
-          {selected} 暂无简报。可以选择有圆点标记的日期，或浏览以下简报。
+          {selected} 暂无简报。可以选择其他日期，或浏览以下简报。
         </div>
       )}
       <div className="section-heading">
@@ -1218,14 +1063,12 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
         7,
       ),
     ),
-    [selected, setSelected] = useState(briefing?.briefingDate || ''),
-    [emptyDate, setEmptyDate] = useState('');
+    [selected, setSelected] = useState(briefing?.briefingDate || '');
   const { state } = useReading();
   useEffect(() => {
     if (!briefingDate) return;
     setSelected(briefingDate);
     setMonth(briefingDate.slice(0, 7));
-    setEmptyDate('');
   }, [briefingDate]);
   useEffect(() => {
     if (view === 'archive') {
@@ -1236,22 +1079,6 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
       }
     }
   }, [view]);
-  const onDate = (date: string) => {
-    setSelected(date);
-    if (meta.some((item) => item.briefingDate === date)) {
-      setEmptyDate('');
-      navigation.navigate(date);
-      return;
-    }
-    navigation.cancel();
-    setEmptyDate(date);
-    if (view === 'archive')
-      history.replaceState(
-        history.state,
-        '',
-        `${href('/archive/')}?date=${date}`,
-      );
-  };
   return (
     <>
       <div
@@ -1268,17 +1095,12 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
         >
           <Calendar
             meta={meta}
-            month={month}
-            setMonth={setMonth}
-            selected={navigation.pending?.briefingDate || selected}
-            onDate={onDate}
+            initialMonth={month}
+            selected={selected}
+            onDate={navigation.navigate}
+            onEmpty={navigation.cancel}
             pendingDate={navigation.pending?.briefingDate}
           />
-          {emptyDate && (
-            <p className="calendar-empty" role="status">
-              {emptyDate} 暂无简报
-            </p>
-          )}
         </SiteHeader>
         <main id="main-content">
           <BriefingTransition
@@ -1298,7 +1120,7 @@ export default function Atlas({ view, meta, briefing, entities = [] }: Props) {
                 meta={meta}
                 month={month}
                 setMonth={setMonth}
-                selected={navigation.pending?.briefingDate || selected}
+                selected={selected}
               />
             ) : (
               <SearchView

@@ -147,53 +147,6 @@ kbd {
 .muted {
   color: var(--muted-foreground);
 }
-.calendar-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 19px;
-}
-.calendar-title strong {
-  margin-right: auto;
-  font-size: 14px;
-}
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  text-align: center;
-  gap: 5px 2px;
-  font-size: 12px;
-}
-.calendar-grid > * {
-  height: 29px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 2px;
-  position: relative;
-}
-.calendar-grid > span {
-  color: var(--muted-foreground);
-}
-.calendar-grid .selected {
-  background: var(--primary);
-  color: var(--card);
-}
-.calendar-note {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 16px;
-  font-size: 12px;
-  color: var(--muted-foreground);
-}
-.calendar-note i {
-  height: 5px;
-  width: 5px;
-  background: var(--primary);
-  display: inline-block;
-  border-radius: 50%;
-}
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
@@ -239,101 +192,17 @@ kbd {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.calendar-title {
-  gap: 3px;
-}
-.month-input-label {
-  min-width: 0;
-  margin-right: auto;
-}
-.month-input-label input {
-  border: 0;
-  background: transparent;
-  color: var(--foreground);
-  width: 139px;
-  max-width: 100%;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 0;
-}
-.calendar-grid button {
-  border: 0;
-  background: transparent;
-  color: var(--foreground);
-  font-size: 13px;
-  min-width: 0;
-  padding: 0;
-}
-.calendar-grid button:hover {
-  background: var(--accent);
-  color: var(--primary);
-}
-.calendar-grid button.today {
-  box-shadow: inset 0 0 0 1px var(--primary);
-}
-.calendar-grid button.selected {
-  background: var(--primary);
-  color: var(--card);
-}
 @media (hover: hover) {
   .month-overview button.active:hover,
-  .calendar-grid button.selected:hover {
+  .calendar-days button[aria-pressed='true']:hover span,
+  .calendar-months button[aria-pressed='true']:hover {
     background-color: color-mix(in srgb, var(--primary) 88%, var(--foreground));
   }
 }
 .month-overview button.active:active,
-.calendar-grid button.selected:active {
+.calendar-days button[aria-pressed='true']:active span,
+.calendar-months button[aria-pressed='true']:active {
   background-color: color-mix(in srgb, var(--primary) 80%, var(--foreground));
-}
-.calendar-grid button i {
-  position: absolute;
-  bottom: 3px;
-  width: 3px;
-  height: 3px;
-  background: var(--primary);
-  border-radius: 50%;
-}
-.calendar-grid button.selected i {
-  background: var(--card);
-}
-.calendar-grid .weekday {
-  font-size: 12px;
-}
-.calendar-note > span {
-  margin-left: auto;
-}
-.date-jump {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  margin-top: 18px;
-}
-.date-jump input {
-  width: 135px;
-  border: 1px solid var(--border);
-  border-radius: 2px;
-  background: var(--card);
-  font-size: 12px;
-  padding: 5px;
-  min-width: 0;
-  color: var(--foreground);
-}
-.calendar-latest {
-  font-size: 12px;
-  margin-top: 12px;
-  width: 100%;
-  justify-content: space-between;
-}
-.calendar-empty {
-  font-size: 12px;
-  color: var(--primary);
-  background: var(--accent);
-  padding: 8px;
-  margin-top: 12px;
-  border-radius: 2px;
 }
 .settings-menu {
   min-width: 150px;

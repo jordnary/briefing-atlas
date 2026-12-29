@@ -62,6 +62,28 @@ test('archive, search and bookmarks align with the daily edition', async ({
   }
 });
 
+test('only the collapsed calendar icon shows the short hover hint', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('./');
+  const trigger = page.locator('.issue-date-picker > summary');
+  const tooltip = () =>
+    trigger.evaluate((el) => {
+      const style = getComputedStyle(el, '::after');
+      return style.display === 'none' ? 'none' : style.content;
+    });
+  await page.setViewportSize({ width: 851, height: 844 });
+  await trigger.hover();
+  expect(await tooltip()).toBe('none');
+  await page.setViewportSize({ width: 490, height: 844 });
+  await trigger.hover();
+  expect(await tooltip()).toBe(isMobile ? 'none' : '"切换简报日期"');
+  await trigger.click();
+  await expect(page.locator('.calendar')).toBeVisible();
+  expect(await tooltip()).toBe('none');
+});
+
 test('selected months and calendar days share hover and press feedback', async ({
   page,
   isMobile,
@@ -69,11 +91,11 @@ test('selected months and calendar days share hover and press feedback', async (
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('archive/?date=2026-07-01');
 
-  async function feedback(button) {
+  async function feedback(button, surface = button) {
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     const background = () =>
-      button.evaluate((el) => getComputedStyle(el).backgroundColor);
-    const color = await button.evaluate((el) => getComputedStyle(el).color);
+      surface.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const color = await surface.evaluate((el) => getComputedStyle(el).color);
     const idle = await background();
     expect(color).not.toBe(idle);
 
@@ -81,13 +103,13 @@ test('selected months and calendar days share hover and press feedback', async (
     const hovered = await background();
     if (isMobile) expect(hovered).toBe(idle);
     else expect(hovered).not.toBe(idle);
-    await expect(button).toHaveCSS('color', color);
+    await expect(surface).toHaveCSS('color', color);
 
     await page.mouse.down();
     const pressed = await background();
     expect(pressed).not.toBe(hovered);
     expect(pressed).not.toBe(idle);
-    await expect(button).toHaveCSS('color', color);
+    await expect(surface).toHaveCSS('color', color);
     await page.mouse.up();
     return { color, idle, hovered, pressed };
   }
@@ -101,7 +123,7 @@ test('selected months and calendar days share hover and press feedback', async (
 
   await page.locator('.issue-date-picker summary').click();
   const day = page.locator('button[data-date="2026-07-01"]:visible');
-  const date = await feedback(day);
+  const date = await feedback(day, day.locator('span'));
   expect(date.idle).toBe(month.idle);
   expect(date.hovered).toBe(month.hovered);
   expect(date.pressed).toBe(month.pressed);

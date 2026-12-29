@@ -113,7 +113,10 @@ export function SiteHeader({
     <header className="site-header">
       <div className="mast">
         <details className="issue-date-picker" ref={picker}>
-          <summary aria-label={'切换简报日期，' + editionDate(date)}>
+          <summary
+            data-tip="切换简报日期"
+            aria-label={'切换简报日期，' + editionDate(date)}
+          >
             <CalendarDays size={20} />
             <time dateTime={date}>{editionDate(date)}</time>
             <ChevronDown size={16} />

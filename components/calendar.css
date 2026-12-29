@@ -5,7 +5,7 @@
   inset: 0;
   background: color-mix(in srgb, var(--background) 48%, transparent);
   z-index: 1;
-  animation: folio-veil 180ms ease-out;
+  animation: calendar-veil 180ms ease-out;
 }
 .issue-date-picker[open] > summary {
   position: relative;
@@ -13,7 +13,7 @@
   color: var(--primary);
 }
 .issue-date-picker > summary svg:last-child,
-.folio-title svg {
+.calendar-title svg {
   transition: transform 200ms ease;
 }
 @supports selector(details::details-content) {
@@ -30,6 +30,11 @@
   }
 }
 .issue-date-picker .issue-popover {
+  position: absolute;
+  left: 0;
+  z-index: 2;
+  background: var(--card);
+  overflow: auto;
   top: calc(50% + 30px);
   width: min(360px, 100%);
   padding: 0 clamp(12px, 4vw, 21px);
@@ -42,22 +47,22 @@
   max-height: calc(100dvh - 98px);
   overscroll-behavior: contain;
   user-select: none;
-  animation: folio-open 210ms cubic-bezier(0.2, 0.7, 0.25, 1);
+  animation: calendar-open 210ms cubic-bezier(0.2, 0.7, 0.25, 1);
 }
-.folio {
+.calendar {
   --row: clamp(35px, 5.5dvh, 42px);
   --rule: color-mix(in srgb, var(--border) 69%, transparent);
   --ink-light: color-mix(in srgb, var(--foreground) 47%, var(--card));
   --offset: 0px;
   font-variant-numeric: tabular-nums;
 }
-.folio[data-direction='1'] {
+.calendar[data-direction='1'] {
   --offset: 24px;
 }
-.folio[data-direction='-1'] {
+.calendar[data-direction='-1'] {
   --offset: -24px;
 }
-.folio button {
+.calendar button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -69,21 +74,21 @@
     color 150ms,
     transform 150ms;
 }
-.folio button:focus-visible {
+.calendar button:focus-visible {
   outline-offset: -2px;
 }
-.folio-head,
-.folio-foot,
-.folio-foot > span {
+.calendar-head,
+.calendar-foot,
+.calendar-foot > span {
   display: flex;
   align-items: center;
 }
-.folio-head {
+.calendar-head {
   height: 72px;
   gap: 3px;
   margin-right: -7px;
 }
-.folio .folio-title {
+.calendar .calendar-title {
   gap: 10px;
   margin-right: auto;
   font:
@@ -92,59 +97,59 @@
   letter-spacing: 0.6px;
   height: 44px;
 }
-.folio-title[aria-expanded='true'] svg {
+.calendar-title[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
-.folio-arrow {
+.calendar-arrow {
   width: 38px;
   height: 38px;
   border-radius: 50%;
 }
-.folio .folio-arrow:hover {
+.calendar .calendar-arrow:hover {
   background: var(--muted);
   color: var(--primary);
 }
-.folio-title:hover,
-.folio-foot button:hover {
+.calendar-title:hover,
+.calendar-foot button:hover {
   color: var(--primary);
 }
-.folio button:active {
+.calendar button:active {
   transform: scale(0.94);
 }
-.folio-body {
+.calendar-body {
   height: calc(var(--row) * 6 + 56px);
   border-block: 1px solid var(--rule);
   padding: 0 0 12px;
   overflow: hidden;
 }
-.folio-days,
-.folio-week,
-.folio-months {
+.calendar-days,
+.calendar-week,
+.calendar-months {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   text-align: center;
 }
-.folio-week {
+.calendar-week {
   height: 42px;
   align-items: center;
   color: var(--muted-foreground);
   font-size: 12px;
 }
-.folio-week span:nth-last-child(-n + 2) {
+.calendar-week span:nth-last-child(-n + 2) {
   color: var(--primary);
 }
-.folio-days button {
+.calendar-days button {
   height: var(--row);
   font-size: 15px;
   color: var(--ink-light);
 }
-.folio-days button[data-available] {
+.calendar-days button[data-available] {
   color: var(--foreground);
 }
-.folio-days button[data-adjacent] {
+.calendar-days button[data-adjacent] {
   color: color-mix(in srgb, var(--foreground) 28%, var(--card));
 }
-.folio-days button span {
+.calendar-days button span {
   display: grid;
   place-items: center;
   width: min(94%, 36px);
@@ -154,102 +159,95 @@
     background 150ms,
     color 150ms;
 }
-.folio-days button[aria-current] span {
+.calendar-days button[aria-current] span {
   box-shadow: inset 0 0 0 1px var(--primary);
   color: var(--primary);
 }
-.folio-days button:hover span,
-.folio-months button:hover {
+.calendar-days button:hover span,
+.calendar-months button:hover {
   color: var(--primary);
   background: var(--accent);
 }
-.folio-days button[aria-pressed='true'] span {
+.calendar-days button[aria-pressed='true'] span {
   color: var(--card);
   background: var(--primary);
   font-weight: bold;
 }
-.folio-months {
+.calendar-months {
   height: 100%;
   grid-template-columns: repeat(3, 1fr);
   padding-top: 12px;
   gap: 4px;
 }
-.folio-months button {
+.calendar-months button {
   flex-direction: column;
   gap: 3px;
   border-radius: 3px;
   line-height: 1.5;
 }
-.folio-months small {
+.calendar-months small {
   font-size: 12px;
   color: var(--muted-foreground);
 }
-.folio-months strong {
+.calendar-months strong {
   font:
     800 17px 'Times New Roman',
     var(--serif);
 }
-.folio-months button[data-empty] {
+.calendar-months button[data-empty] {
   color: var(--ink-light);
 }
-.folio-months button[aria-pressed='true'] {
+.calendar-months button[aria-pressed='true'] {
   background: var(--primary);
   color: var(--card);
 }
-.folio-months button[aria-pressed='true'] small {
+.calendar-months button[aria-pressed='true'] small {
   color: inherit;
 }
-@media (hover: hover) {
-  .folio-days button[aria-pressed='true']:hover span,
-  .folio-months button[aria-pressed='true']:hover {
-    background-color: color-mix(in srgb, var(--primary) 88%, var(--foreground));
-  }
+.calendar-days button[data-pending] span {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
 }
-.folio-days button[aria-pressed='true']:active span,
-.folio-months button[aria-pressed='true']:active {
-  background-color: color-mix(in srgb, var(--primary) 80%, var(--foreground));
-}
-.folio-foot {
+.calendar-foot {
   justify-content: space-between;
   height: 57px;
   font-size: 13px;
   color: var(--muted-foreground);
 }
-.folio-foot > span,
-.folio-foot button {
+.calendar-foot > span,
+.calendar-foot button {
   gap: 8px;
 }
-.folio-foot button,
-.folio-foot svg {
+.calendar-foot button,
+.calendar-foot svg {
   color: var(--primary);
 }
-.folio-foot button {
+.calendar-foot button {
   height: 42px;
   font-weight: 500;
 }
-.folio-foot button svg {
+.calendar-foot button svg {
   transition: transform 180ms;
 }
-.folio-foot button:hover svg {
+.calendar-foot button:hover svg {
   transform: translateX(3px);
 }
-.folio-turn,
-.folio-title span {
-  animation: folio-page 230ms cubic-bezier(0.2, 0.68, 0.3, 1);
+.calendar-turn,
+.calendar-title span {
+  animation: calendar-page 230ms cubic-bezier(0.2, 0.68, 0.3, 1);
 }
-@keyframes folio-page {
+@keyframes calendar-page {
   from {
     opacity: 0;
     transform: translateX(var(--offset));
   }
 }
-@keyframes folio-open {
+@keyframes calendar-open {
   from {
     opacity: 0;
     transform: translateY(-7px);
   }
 }
-@keyframes folio-veil {
+@keyframes calendar-veil {
   from {
     opacity: 0;
   }
@@ -258,46 +256,31 @@
   .issue-date-picker .issue-popover {
     max-height: calc(100dvh - 78px);
   }
-  .folio-head {
+  .calendar-head {
     height: 65px;
   }
 }
+.issue-date-picker[open] > summary[data-tip]::before,
+.issue-date-picker[open] > summary[data-tip]::after {
+  display: none;
+}
+@media (width > 850px) {
+  .issue-date-picker > summary[data-tip]::before,
+  .issue-date-picker > summary[data-tip]::after {
+    display: none;
+  }
+}
 @media (max-width: 850px) and (hover: hover) {
-  .issue-date-picker:not([open]) > summary:is(:hover, :focus-visible) {
-    position: relative;
-    &::before,
-    &::after {
-      position: absolute;
-      pointer-events: none;
-      z-index: 5;
-    }
-    &::before {
-      content: '';
-      bottom: -7px;
-      left: calc(50% - 6px);
-      border: 6px solid transparent;
-      border-bottom-color: #222;
-    }
-    &::after {
-      content: '切换简报日期';
-      top: calc(100% + 6px);
-      left: 0;
-      background: #222;
-      color: #fff;
-      padding: 6px 11px;
-      border-radius: 2px;
-      font:
-        14px/1.5 'Microsoft YaHei',
-        sans-serif;
-      white-space: nowrap;
-    }
+  .issue-date-picker > summary[data-tip]:is(:hover, :focus-visible)::after {
+    left: 0;
+    transform: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .issue-date-picker[open]::before,
   .issue-date-picker .issue-popover,
-  .folio-turn,
-  .folio-title span {
+  .calendar-turn,
+  .calendar-title span {
     animation: none;
   }
   .issue-date-picker *,
