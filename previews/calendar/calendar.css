@@ -262,6 +262,37 @@
     height: 65px;
   }
 }
+@media (max-width: 850px) and (hover: hover) {
+  .issue-date-picker:not([open]) > summary:is(:hover, :focus-visible) {
+    position: relative;
+    &::before,
+    &::after {
+      position: absolute;
+      pointer-events: none;
+      z-index: 5;
+    }
+    &::before {
+      content: '';
+      bottom: -7px;
+      left: calc(50% - 6px);
+      border: 6px solid transparent;
+      border-bottom-color: #222;
+    }
+    &::after {
+      content: attr(aria-label);
+      top: calc(100% + 6px);
+      left: 0;
+      background: #222;
+      color: #fff;
+      padding: 6px 11px;
+      border-radius: 2px;
+      font:
+        14px/1.5 'Microsoft YaHei',
+        sans-serif;
+      white-space: nowrap;
+    }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .issue-date-picker[open]::before,
   .issue-date-picker .issue-popover,
